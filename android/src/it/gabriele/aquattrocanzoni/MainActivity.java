@@ -114,7 +114,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         handleIntent(getIntent());
-        webView.loadUrl("file:///android_asset/index.html");
+        if (savedInstanceState == null
+                || webView.restoreState(savedInstanceState) == null) {
+            webView.loadUrl("file:///android_asset/index.html");
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (webView != null) webView.saveState(outState);
     }
 
     @Override
