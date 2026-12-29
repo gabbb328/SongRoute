@@ -724,7 +724,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.23.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.24.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -1147,7 +1147,9 @@ function setMyPos(lat,lon,center){
   if(center)map.easeTo({center:[lon,lat],zoom:Math.max(map.getZoom(),15.5),
     pitch:settings.mapType.startsWith("3d")?52:0,duration:800});
   if(navigating&&!simulating){
-    map.easeTo({center:[lon,lat],duration:900});
+    const c=map.getCenter();
+    if(distM([c.lat,c.lng],[lat,lon])>60)
+      map.easeTo({center:[lon,lat],duration:900});
     updateNavCard();
   }
   rememberStreet();checkArrival();checkVoiceManeuver();checkOffRoute();
@@ -1316,6 +1318,25 @@ async function searchPlaces(q){
 $("dest").addEventListener("keydown",e=>{
   if(e.key==="Enter"){const q=$("dest").value.trim();if(q)searchPlaces(q);}
 });
+map.on("click",async e=>{
+  if(navigating)return;
+  const {lat,lng}=e.lngLat;
+  toast("Cerco cosa c'è qui…");
+  try{
+    const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18"+
+      "&addressdetails=1&extratags=1&namedetails=1&accept-language=it&lat="+lat+"&lon="+lng);
+    const d=await r.json();
+    const name=(d.namedetails&&d.namedetails.name)||d.name||
+      (d.address&&(d.address.road||d.address.suburb||d.address.city))||"Luogo segnato";
+    const brief=[d.address&&d.address.road,d.address&&(d.address.city||d.address.town||d.address.village)]
+      .filter(Boolean).join(", ")||d.display_name||"";
+    $("dest").value=name;
+    setDestination(parseFloat(d.lat||lat),parseFloat(d.lon||lng),name,brief,d);
+    expandSheet(1);
+  }catch(err){
+    setDestination(lat,lng,"Luogo segnato","");
+  }
+});
 function setDestination(lat,lon,name,brief,osm){
   destination={lat,lon,name:name||"Destinazione",brief:brief||"",osm:osm||null};
   addRecent(destination);
@@ -1341,7 +1362,7 @@ async function showPlaceInfo(){
   const osm=destination.osm;
   if(osm&&osm.extratags){
     const ex=osm.extratags;const bits=[];
-    if(ex.opening_hours)bits.push("Orari: "+ex.opening_hours);
+    if(ex.opening_hours)bits.push("Orari di apertura: "+ex.opening_hours.replace(/;/g," · "));
     if(ex.phone||ex["contact:phone"])bits.push(ex.phone||ex["contact:phone"]);
     if(ex.website||ex["contact:website"])bits.push(ex.website||ex["contact:website"]);
     if(bits.length)$("placeMeta").textContent=(destination.brief?destination.brief+" · ":"")+bits.join(" · ");
