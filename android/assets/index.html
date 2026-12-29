@@ -468,6 +468,12 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
 #dirpanel{z-index:45!important}
 #longPicker{display:none;grid-template-columns:repeat(5,1fr);gap:6px}
 #settingsBtn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+/* barra ricerca tutta arrotondata, avatar fuori e tondo perfetto */
+#topbar{display:flex;gap:10px;align-items:center;background:transparent!important;box-shadow:none!important}
+#searchpill{flex:1;border-radius:999px!important;overflow:hidden}
+#settingsBtn{flex:none;width:52px;height:52px;border-radius:50%!important;overflow:hidden;padding:0!important}
+#settingsBtn img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 </style>
 </head>
 <body data-theme="light">
@@ -524,8 +530,8 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
     <svg class="ic lens"><use href="#i-search"/></svg>
     <input id="dest" type="text" placeholder="Cerca qui" autocomplete="off">
     <button class="iconbtn" id="micBtn" title="Cerca a voce"><svg class="ic"><use href="#i-mic"/></svg></button>
-    <button class="iconbtn" id="settingsBtn" title="Impostazioni"><svg class="ic"><use href="#i-settings"/></svg></button>
   </div>
+  <button class="iconbtn" id="settingsBtn" title="Account Spotify"><svg class="ic"><use href="#i-settings"/></svg></button>
   <div id="favpanel"></div>
   <div id="results"></div>
 </div>
@@ -771,7 +777,7 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.31.13 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.31.14 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2176,7 +2182,7 @@ function paintRouteOptions(){
   $("optShort").style.borderColor=routeLong?"#444":"#ff0000";
   $("optLong").style.borderColor=routeLong?"#ff0000":"#444";
 }
-$("optShort").onclick=()=>{routeLong=false;paintRouteOptions();planRoute();};
+$("optShort").onclick=()=>{routeLong=false;$("longPicker").style.display="none";paintRouteOptions();planRoute();};
 $("optLong").onclick=()=>{
   if(routeLong){ // riclicco: scelgo quante canzoni in più, fino a 10
     const picker=$("longPicker");picker.style.display="grid";picker.innerHTML="";
@@ -2565,7 +2571,12 @@ async function detectSpotifyPlan(){
     const me=await spotifyApi("/me");
     if(me){
       $("accountName").textContent=me.display_name||me.id||"Spotify";
-      $("accountPlan").textContent=me.product==="premium"?"Spotify Premium":"Spotify gratis";
+      const plan=(me.product||"").toLowerCase();
+      $("accountPlan").textContent=
+        plan==="premium"?"Spotify Premium":
+        plan==="free"||plan==="open"?"Spotify gratis":
+        plan?"Spotify "+plan.charAt(0).toUpperCase()+plan.slice(1):"Piano Spotify non leggibile";
+      spotifyPremium=(plan!=="free"&&plan!=="open"&&!!plan);
       const img=me.images&&me.images[0]&&me.images[0].url;
       if(img){$("accountAvatar").src=img;
         $("settingsBtn").innerHTML='<img src="'+img+'" alt="Account Spotify">';}
