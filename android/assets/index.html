@@ -90,6 +90,7 @@ body.navmode #sidebtns{top:calc(env(safe-area-inset-top,0px) + 118px)!important}
   bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 body.navmode #navcard{display:flex}
 body.navmode.navsheet #sheet{display:flex!important;z-index:45}
+body.navmode.navsheet #navcard{display:none!important}
 #turnbanner{cursor:pointer}
 #navEta{flex:1;min-width:0}
 #navEta b{font-size:21px;display:block}
@@ -333,7 +334,7 @@ body[data-theme="dark"] #orientLabel{background:rgba(28,28,30,.94)}
 .song.now .t b{color:var(--song)}
 .tstep .tdot{border-color:var(--accent)}
 .tstep .tt .ic{color:var(--accent)}
-#musicbar{background:rgba(255,255,255,.9);backdrop-filter:blur(26px) saturate(1.9);
+#musicbar{border-radius:26px 26px 0 0;background:rgba(255,255,255,.9);backdrop-filter:blur(26px) saturate(1.9);
   -webkit-backdrop-filter:blur(26px) saturate(1.9);box-shadow:0 -6px 26px rgba(0,0,0,.14)}
 body[data-theme="dark"] #musicbar{background:rgba(28,28,30,.9)}
 #cover{border-radius:12px}
@@ -606,7 +607,7 @@ body[data-theme="dark"] #navcard{background:rgba(28,28,30,.94)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.7.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.8.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -873,6 +874,9 @@ function expandSheet(state){
   head.addEventListener("pointerup",()=>{
     dragging=false;sheet.classList.remove("dragging");
     const h=sheet.offsetHeight;
+    if(document.body.classList.contains("navsheet")&&h<sheetHeight(2)-90){
+      closeNavSheet();return;
+    }
     const snaps=[0,1,2].map(sheetHeight);
     let best=0;
     snaps.forEach((s,i)=>{if(Math.abs(s-h)<Math.abs(snaps[best]-h))best=i;});
@@ -1328,6 +1332,7 @@ $("startNav").onclick=()=>{
   notifyLive(true);
   const n=new Set(songSegments().map(x=>x.song)).size;
   speak("Si parte. "+destination.name+" è a "+n+(n===1?" canzone":" canzoni")+".",true);
+  startPlaybackQueue();
 };
 function openNavSheet(){
   if(!navigating)return;
@@ -1908,10 +1913,57 @@ async function spotifyControl(action){
     return false;
   }
 }
+async function startPlaybackQueue(){
+  if(!spotifyMode)return;
+  const playable=songs.filter(x=>x.id).slice(0,25);
+  if(!playable.length)return;
+  // prima scelta: collegamento diretto, play + coda vera su Spotify
+  if(!remoteReady){connectRemote();await new Promise(r=>setTimeout(r,1600));}
+  if(remoteReady&&window.Android&&Android.spotifyRemote){
+    Android.spotifyRemote("play","spotify:track:"+playable[0].id);
+    for(let i=1;i<playable.length;i++){
+      await new Promise(r=>setTimeout(r,260));
+      if(Android.spotifyRemoteQueue)Android.spotifyRemoteQueue("spotify:track:"+playable[i].id);
+    }
+    toast("Canzoni messe sul serio: parte "+playable[0].title+" e le successive sono in coda su Spotify.");
+    setTimeout(refreshSpotify,1500);
+    return;
+  }
+  // riserva: Web API con tutta la lista sul dispositivo attivo
+  try{
+    const device=await ensureDevice();
+    if(device){
+      await spotifyApi("/me/player/play?device_id="+device.id,"PUT",
+        {uris:playable.map(x=>"spotify:track:"+x.id)});
+      toast("Canzoni messe sul serio su "+device.name+".");
+      setTimeout(refreshSpotify,1500);
+      return;
+    }
+  }catch(e){}
+  toast("Non riesco a far partire Spotify da qui: controlla che sia installato e Premium, poi tocca play.");
+}
 async function doSkip(){
   if(spotifyMode){
+    const before=lastTrackId;
+    const nextSong=songs[1]||songs[0];
     const ok=await spotifyControl("next");
-    if(ok)setTimeout(refreshSpotify,900);
+    setTimeout(async()=>{
+      await refreshSpotify();
+      if(lastTrackId===before&&nextSong&&nextSong.id){
+        // lo skip non ha messo niente: metti la successiva sul serio
+        if(remoteReady&&window.Android&&Android.spotifyRemote){
+          Android.spotifyRemote("play","spotify:track:"+nextSong.id);
+        }else{
+          try{
+            const device=await ensureDevice();
+            if(device)await spotifyApi("/me/player/play?device_id="+device.id,"PUT",
+              {uris:["spotify:track:"+nextSong.id]});
+          }catch(e){}
+        }
+        setTimeout(refreshSpotify,1200);
+      }
+      notifyLive(true);
+    },1400);
     return;
   }
   songs.push(songs.shift());nowIndex=0;nowProgressMs=0;progressAt=Date.now();

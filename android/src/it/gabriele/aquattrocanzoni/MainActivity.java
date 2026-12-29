@@ -568,6 +568,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         @JavascriptInterface
+        public boolean spotifyRemoteQueue(String uri) {
+            if (spotifyRemote == null || !spotifyRemote.isConnected()) return false;
+            try {
+                spotifyRemote.getPlayerApi().queue(uri);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public boolean spotifyRemoteSeek(long positionMs) {
             if (spotifyRemote == null || !spotifyRemote.isConnected()) return false;
             try {
