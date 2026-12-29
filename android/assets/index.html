@@ -675,7 +675,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.16.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.17.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2621,12 +2621,8 @@ function notifyLive(force){
   if(!force&&Date.now()-lastNotify<4500)return;
   lastNotify=Date.now();
   const s=songs[nowIndex%songs.length];
-  // 1) Now Bar musica (Spotify tramite SongRoute)
-  if(s&&Android.showMusicNotification&&(spotifyMode||navigating)){
-    Android.showMusicNotification(s.title,s.artist,
-      s.duration?Math.round(currentProgressMs()/(s.duration*1000)*100):0,nowPlaying);
-  }
-  // 2) Now Bar navigazione, separata
+  // una sola Now Bar: indicazioni, copertina come sfondo, tasti musica
+  if(Android.hideMusicNotification)Android.hideMusicNotification();
   if(navigating&&route&&destination){
     const elapsed=routeElapsedEstimate();
     const remain=Math.max(0,route.duration-elapsed);
@@ -2638,7 +2634,7 @@ function notifyLive(force){
         (s?" · suona "+s.title:""),
       fmtMin(remain),
       route.duration?Math.round(elapsed/route.duration*100):0,
-      nowPlaying,s?s.title:"SongRoute",s?s.artist:"");
+      nowPlaying,s?s.title:"SongRoute",s?s.artist:"",s&&s.cover?s.cover:"");
   }else if(Android.hideLiveNotification){
     Android.hideLiveNotification();
   }

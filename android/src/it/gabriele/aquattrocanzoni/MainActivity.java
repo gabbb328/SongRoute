@@ -267,9 +267,34 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     /** Notifica live ongoing: indicazioni + canzone, promossa su Android 16
         e visibile nella Now Bar Samsung tramite la sessione multimediale. */
+    private android.graphics.Bitmap coverBitmap;
+    private String coverUrlCached;
+
     private void showLiveNotification(String title, String text, String sub,
                                       int progress, boolean playing,
                                       String songTitle, String artist) {
+        showLiveNotification(title, text, sub, progress, playing, songTitle, artist, null);
+    }
+
+    private void showLiveNotification(String title, String text, String sub,
+                                      int progress, boolean playing,
+                                      String songTitle, String artist, String coverUrl) {
+        if (coverUrl != null && !coverUrl.isEmpty() && !coverUrl.equals(coverUrlCached)) {
+            coverUrlCached = coverUrl;
+            new Thread(() -> {
+                try {
+                    java.net.URL u = new java.net.URL(coverUrl);
+                    android.graphics.Bitmap bmp = android.graphics.BitmapFactory
+                            .decodeStream(u.openStream());
+                    if (bmp != null) {
+                        coverBitmap = bmp;
+                        runOnUiThread(() -> showLiveNotification(title, text, sub,
+                                progress, playing, songTitle, artist, coverUrl));
+                    }
+                } catch (Exception ignored) {
+                }
+            }).start();
+        }
         try {
             if (mediaSession != null) {
                 mediaSession.setMetadata(new MediaMetadata.Builder()
@@ -290,6 +315,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             Notification.Builder b;
             if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, CHANNEL_ID);
             else b = new Notification.Builder(this);
+            if (coverBitmap != null) b.setLargeIcon(coverBitmap);
             b.setSmallIcon(android.R.drawable.ic_dialog_map)
                     .setContentTitle(title)
                     .setContentText(text)
@@ -544,9 +570,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         @JavascriptInterface
         public void showLiveNotification(String title, String text, String sub,
                                          int progress, boolean playing,
-                                         String songTitle, String artist) {
+                                         String songTitle, String artist, String coverUrl) {
             runOnUiThread(() -> MainActivity.this.showLiveNotification(
-                    title, text, sub, progress, playing, songTitle, artist));
+                    title, text, sub, progress, playing, songTitle, artist, coverUrl));
         }
 
         @JavascriptInterface
