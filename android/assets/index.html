@@ -349,6 +349,44 @@ body[data-theme="dark"] #navcard{background:rgba(28,28,30,.94)}
 .fshead{background:transparent}
 #settingsPage .card{background:var(--sheet)}
 #settingsPage .sec h3{font-size:14px;text-transform:uppercase;color:var(--muted)}
+
+/* animazioni stile iOS: molla morbida e rimbalzo leggero */
+:root{--spring:cubic-bezier(.34,1.45,.64,1);--smooth:cubic-bezier(.32,.72,0,1)}
+#sheet{transition:height .55s var(--spring)}
+#dirpanel,#favpanel,#results,#turnbanner,#navcard,#musicbar{
+  transition:transform .5s var(--spring),opacity .35s var(--smooth)}
+.fullscreen{transition:transform .55s var(--spring),opacity .35s var(--smooth)}
+button,.chip,.listrow,.iconbtn{transition:transform .28s var(--spring),background .25s var(--smooth),opacity .25s}
+button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
+.listrow:active{transform:scale(.985)}
+#modetabs button{transition:all .38s var(--spring)}
+#modetabs button.sel{transform:scale(1.04)}
+.seg button{transition:all .38s var(--spring)}
+.switch{transition:background .35s var(--smooth)}
+.switch::after{transition:transform .45s var(--spring)}
+#cover{transition:transform .5s var(--spring)}
+#playBtn{transition:transform .35s var(--spring),background .4s}
+#playBtn:active{transform:scale(.88)}
+#npcover{transition:transform .6s var(--spring)}
+#toast{transition:transform .5s var(--spring),opacity .35s}
+@keyframes sr-pop{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.02)}100%{transform:scale(1);opacity:1}}
+#dirpanel.pop,#favpanel.pop{animation:sr-pop .5s var(--spring)}
+
+#npactions{display:flex;gap:10px;justify-content:center;margin-top:16px}
+#npactions button{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.16);
+  color:#fff;border-radius:999px;padding:10px 18px;font-weight:650;display:flex;gap:7px;
+  align-items:center;backdrop-filter:blur(18px);cursor:pointer;font-family:inherit}
+#npactions button.on{background:#fff;color:#000}
+#npcontrols{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:18px}
+#npcontrols button{background:none;border:0;color:#fff;cursor:pointer}
+#npcontrols .ic{width:38px;height:38px}
+#npplay{width:76px;height:76px;border-radius:50%;background:#fff!important;color:#000!important;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+#npplay .ic{width:34px;height:34px}
+#npbar{height:6px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden}
+#npfill{height:100%;background:#fff;border-radius:99px}
+#nptimes{display:flex;justify-content:space-between;font-size:12.5px;opacity:.75;margin-top:7px}
+#npartist{opacity:.72;font-size:19px;margin-top:3px}
 </style>
 </head>
 <body data-theme="light">
@@ -614,7 +652,7 @@ body[data-theme="dark"] #navcard{background:rgba(28,28,30,.94)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.12.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.14.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -681,7 +719,9 @@ body[data-theme="dark"] #navcard{background:rgba(28,28,30,.94)}
       <div id="npPanelBody"></div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;
-      margin-top:22px;padding:0 6px 8px">
+      margin-top:22px;padding:10px 14px;border-radius:999px;
+      background:rgba(255,255,255,.12);backdrop-filter:blur(22px) saturate(1.7);
+      border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.28)">
       <button id="npPlaylistsBtn" aria-label="Le tue playlist" style="background:rgba(255,255,255,.14);
         border:0;color:#fff;width:52px;height:52px;border-radius:50%;display:flex;
         align-items:center;justify-content:center;cursor:pointer">
@@ -1411,6 +1451,18 @@ function modeName(m){
     WALK:"a piedi"}[m]||"il mezzo";
 }
 function finishRoute(rt){
+  // viaggi lunghi: riduci i punti (max 600) cosi' la traccia si disegna sempre
+  if(rt.coords.length>601){
+    const step=Math.ceil((rt.coords.length-1)/600);
+    const coords=[rt.coords[0]],segDur=[],segWalk=[];
+    for(let i=0;i<rt.coords.length-1;i+=step){
+      let d=0;const end=Math.min(i+step,rt.coords.length-1);
+      for(let j=i;j<end;j++)d+=rt.segDur[j]||0;
+      segDur.push(d);segWalk.push(!!rt.segWalk[i]);
+      coords.push(rt.coords[end]);
+    }
+    rt.coords=coords;rt.segDur=segDur;rt.segWalk=segWalk;
+  }
   rt.cumDur=[0];
   rt.segDur.forEach(d=>rt.cumDur.push(rt.cumDur[rt.cumDur.length-1]+d));
   return rt;
@@ -1437,6 +1489,8 @@ async function planRoute(){
   if(!destination)return;
   if(!myPos){toast("Aspetto la tua posizione: dai il permesso di localizzazione.");locate(true);return;}
   setStatus("Calcolo il percorso e lo divido in canzoni…");
+  const startBtn=$("startNav");startBtn.disabled=true;
+  startBtn.innerHTML="Calcolo il percorso…";
   try{
     if(travelMode==="transit"){
       route=await fetchTransit();window._altRoutes=[route];
@@ -1457,12 +1511,16 @@ async function planRoute(){
     setStatus("Percorso pronto: "+fmtKm(route.distance)+", circa "+fmtMin(route.duration)+
       (travelMode==="transit"&&route.endTime?", arrivo alle "+fmtTime(route.endTime):"")+".");
     speak(destination.name+" è a "+n+(n===1?" canzone":" canzoni")+". Circa "+fmtMin(route.duration)+".");
+    startBtn.disabled=false;
+    startBtn.innerHTML=icon("nav")+"Avvia la navigazione";
   }catch(e){
     route=null;
     toast(travelMode==="transit"
       ?"Nessun treno o pullman trovato per questo orario: prova a cambiare data o ora."
       :"Percorso non trovato: controlla la connessione o prova un altro mezzo.");
     setStatus("Percorso non trovato per questo mezzo/orario.");
+    startBtn.disabled=false;
+    startBtn.innerHTML=icon("nav")+"Avvia la navigazione";
   }
 }
 function fitRoute(){
@@ -2129,16 +2187,28 @@ async function spotifyControl(action){
 }
 async function startPlaybackQueue(){
   if(!spotifyMode)return;
-  const playable=songs.filter(x=>x.id).slice(0,25);
+  const playable=songs.filter(x=>x.id).slice(0,40);
   if(!playable.length)return;
   // prima scelta: collegamento diretto, play + coda vera su Spotify
   if(!remoteReady){connectRemote();await new Promise(r=>setTimeout(r,1600));}
   if(remoteReady&&window.Android&&Android.spotifyRemote){
     Android.spotifyRemote("play","spotify:track:"+playable[0].id);
     for(let i=1;i<playable.length;i++){
-      await new Promise(r=>setTimeout(r,260));
+      await new Promise(r=>setTimeout(r,450));
       if(Android.spotifyRemoteQueue)Android.spotifyRemoteQueue("spotify:track:"+playable[i].id);
     }
+    // verifica: quelle che mancano in coda le rimette via internet
+    try{
+      await new Promise(r=>setTimeout(r,1200));
+      const q=await spotifyApi("/me/player/queue");
+      const inQueue=new Set(((q&&q.queue)||[]).map(t=>t.id));
+      for(let i=1;i<playable.length;i++){
+        if(!inQueue.has(playable[i].id)){
+          await spotifyApi("/me/player/queue?uri="+encodeURIComponent("spotify:track:"+playable[i].id),"POST");
+          await new Promise(r=>setTimeout(r,350));
+        }
+      }
+    }catch(e){}
     toast("Canzoni messe sul serio: parte "+playable[0].title+" e le successive sono in coda su Spotify.");
     setTimeout(refreshSpotify,1500);
     return;
@@ -2267,7 +2337,7 @@ $("connectSpotify").onclick=async()=>{
   const params=new URLSearchParams({
     client_id:cid,response_type:"code",redirect_uri:REDIRECT,scope:SCOPES,
     code_challenge_method:challenge?"S256":"plain",
-    code_challenge:challenge||verifier,state:randStr(12)
+    code_challenge:challenge||verifier,state:randStr(12),show_dialog:"true"
   });
   toast("Apro Spotify per l'autorizzazione: quando hai finito torni qui da solo.");
   const url="https://accounts.spotify.com/authorize?"+params.toString();
@@ -2441,11 +2511,11 @@ async function loadPlaylists(){
         (pl.id===chosen?" selected":"")+'>'+esc(pl.name)+
         ' ('+((pl.tracks&&pl.tracks.total)||0)+' canzoni)</option>').join("");
   }catch(e){
-    sel.innerHTML='<option value="">Playlist non leggibili: ricollega Spotify</option>';
+    sel.innerHTML='<option value="">Playlist non leggibili ('+esc(e.message||e)+'): ricollega Spotify</option>';
     $("playlistReconnect").style.display="block";
   }
 }
-$("playlistReconnect").onclick=()=>{$("connectSpotify").click();};
+$("playlistReconnect").onclick=()=>{["aqc_access","aqc_refresh","aqc_expires"].forEach(k=>localStorage.removeItem(k));$("connectSpotify").click();};
 $("playlistSel").onchange=()=>{
   const id=$("playlistSel").value;
   if(id)localStorage.setItem("aqc_playlist_id",id);
