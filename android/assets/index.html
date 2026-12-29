@@ -607,7 +607,37 @@ body[data-theme="dark"] #navcard{background:rgba(28,28,30,.94)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.8.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.9.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+  </div>
+</div>
+
+<div class="fullscreen" id="favPage">
+  <div class="fshead">
+    <button class="iconbtn" data-close="favPage"><svg class="ic"><use href="#i-chev-down"/></svg></button>
+    <h2>Aggiungi preferito</h2><span style="width:42px"></span>
+  </div>
+  <div class="fsbody">
+    <div class="card">
+      <label style="font-size:13.5px;color:var(--muted);font-weight:650">Cerca il luogo</label>
+      <input type="text" class="field" id="favSearch" placeholder="Es. Politecnico di Torino"
+        style="width:100%;background:var(--sheet);border:0;color:var(--text);border-radius:13px;
+        padding:14px;font-size:16px;margin:8px 0;font-family:inherit;box-sizing:border-box">
+      <div id="favResults"></div>
+      <div id="favChosen" style="display:none;margin-top:12px">
+        <div style="font-size:13.5px;color:var(--muted);font-weight:650">Luogo scelto</div>
+        <div id="favChosenName" style="font-weight:700;margin:4px 0 12px"></div>
+        <label style="font-size:13.5px;color:var(--muted);font-weight:650">Nome del preferito</label>
+        <input type="text" class="field" id="favAddName" placeholder="Es. Casa, Scuola, Nonna"
+          style="width:100%;background:var(--sheet);border:0;color:var(--text);border-radius:13px;
+          padding:14px;font-size:16px;margin:8px 0 14px;font-family:inherit;box-sizing:border-box">
+        <div style="font-size:13.5px;color:var(--muted);font-weight:650;margin-bottom:8px">Icona</div>
+        <div class="iconpick" id="favAddIcons"></div>
+        <div style="font-size:13.5px;color:var(--muted);font-weight:650;margin:14px 0 8px">Colore</div>
+        <div id="favAddColors" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+        <button class="btn primary" id="favAddSave" style="width:100%;margin-top:20px;padding:15px">
+          Salva preferito</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -988,13 +1018,13 @@ function renderFavPanel(){
   const favs=favorites(),rec=recents();
   let html='<div id="favchips">';
   favs.forEach((f,i)=>{
-    html+='<button class="chip" data-fav="'+i+'">'+icon(f.icon||"pin","sm")+esc(f.name)+'</button>';
+    html+='<button class="chip" data-fav="'+i+'"><span style="color:'+(f.color||'#007aff')+'">'+icon(f.icon||"pin","sm")+'</span>'+esc(f.name)+'</button>';
   });
   html+='<button class="chip" id="chipAdd">'+icon("plus","sm")+'Salva luogo</button></div>';
   if(favs.length){
     html+='<div class="paneltitle">Preferiti</div>';
     favs.forEach((f,i)=>{
-      html+='<div class="listrow" data-fav="'+i+'"><span class="ric">'+icon(f.icon||"pin")+'</span>'+
+      html+='<div class="listrow" data-fav="'+i+'"><span class="ric" style="color:'+(f.color||'#007aff')+'">'+icon(f.icon||"pin")+'</span>'+
         '<span class="rt"><b>'+esc(f.name)+'</b><small>'+esc(f.brief||"")+'</small></span></div>';
     });
   }
@@ -1023,8 +1053,7 @@ function renderFavPanel(){
   const add=$("chipAdd");
   if(add)add.onclick=()=>{
     panel.style.display="none";
-    if(destination){openFavForm();}
-    else toast("Prima cerca il luogo da salvare, poi tocca Salva nei preferiti.");
+    openAddFavorite();
   };
 }
 $("dest").addEventListener("focus",()=>{
@@ -1149,6 +1178,62 @@ $("favSave").onclick=()=>{
   favs.unshift({name,icon:favIconSel,lat:destination.lat,lon:destination.lon,brief:destination.brief});
   saveFavorites(favs);
   $("favform").style.display="none";
+  toast("Preferito salvato: "+name+". Lo trovi toccando la barra di ricerca.");
+};
+
+/* aggiungi preferito dal +: cerca, scegli icona e colore, salva */
+const FAV_COLORS=["#007aff","#ff3b30","#ff9500","#ffcc00","#34c759","#1db954","#af52de","#ff2d55","#5ac8fa","#000000"];
+let pendingFav=null,favAddIcon="star",favAddColor="#007aff",favSearchTimer=null;
+function openAddFavorite(){
+  pendingFav=null;
+  $("favSearch").value="";$("favResults").innerHTML="";
+  $("favChosen").style.display="none";
+  openPage("favPage");
+  setTimeout(()=>$("favSearch").focus(),250);
+}
+function renderFavPickers(){
+  const ib=$("favAddIcons");
+  ib.innerHTML=FAV_ICONS.map(n=>'<button data-icon="'+n+'" class="'+(n===favAddIcon?"sel":"")+
+    '" style="color:'+favAddColor+'">'+icon(n)+'</button>').join("");
+  ib.querySelectorAll("button").forEach(b=>b.onclick=()=>{favAddIcon=b.dataset.icon;renderFavPickers();});
+  const cb=$("favAddColors");
+  cb.innerHTML=FAV_COLORS.map(c=>'<button data-color="'+c+'" aria-label="Colore" style="width:38px;height:38px;'+
+    'border-radius:50%;background:'+c+';border:3px solid '+(c===favAddColor?"var(--text)":"transparent")+
+    ';cursor:pointer"></button>').join("");
+  cb.querySelectorAll("button").forEach(b=>b.onclick=()=>{favAddColor=b.dataset.color;renderFavPickers();});
+}
+$("favSearch").addEventListener("input",()=>{
+  clearTimeout(favSearchTimer);
+  const q=$("favSearch").value.trim();
+  if(q.length<3){$("favResults").innerHTML="";return;}
+  favSearchTimer=setTimeout(async()=>{
+    try{
+      const places=await searchPlaces(q);
+      const box=$("favResults");
+      if(!places.length){box.innerHTML='<div style="color:var(--muted);padding:8px 2px">Nessun luogo trovato.</div>';return;}
+      box.innerHTML=places.map((pl,i)=>'<div class="listrow" data-place="'+i+'"><span class="ric">'+
+        icon("pin")+'</span><span class="rt"><b>'+esc(pl.name)+'</b><small>'+esc(pl.brief)+'</small></span></div>').join("");
+      box.querySelectorAll("[data-place]").forEach(el=>el.onclick=()=>{
+        pendingFav=places[parseInt(el.dataset.place)];
+        $("favChosenName").textContent=pendingFav.name+(pendingFav.brief?" · "+pendingFav.brief:"");
+        $("favAddName").value=pendingFav.name;
+        $("favChosen").style.display="block";
+        renderFavPickers();
+      });
+    }catch(e){
+      $("favResults").innerHTML='<div style="color:var(--muted);padding:8px 2px">Ricerca non riuscita, riprova.</div>';
+    }
+  },450);
+});
+$("favAddSave").onclick=()=>{
+  if(!pendingFav){toast("Prima cerca e scegli il luogo.");return;}
+  const name=$("favAddName").value.trim()||pendingFav.name;
+  const favs=favorites().filter(f=>Math.abs(f.lat-pendingFav.lat)>1e-5||Math.abs(f.lon-pendingFav.lon)>1e-5);
+  favs.unshift({name,icon:favAddIcon,color:favAddColor,
+    lat:pendingFav.lat,lon:pendingFav.lon,brief:pendingFav.brief});
+  saveFavorites(favs);
+  closePage("favPage");
+  renderFavManage();
   toast("Preferito salvato: "+name+". Lo trovi toccando la barra di ricerca.");
 };
 
