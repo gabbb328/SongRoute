@@ -587,17 +587,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         @JavascriptInterface
-        public void updateWidget(final String title, final String sub) {
-            runOnUiThread(() -> {
-                getSharedPreferences("songroute", MODE_PRIVATE).edit()
-                        .putString("widget_title", title)
-                        .putString("widget_sub", sub).apply();
-                try { SongRouteWidget.refresh(MainActivity.this); }
-                catch (Exception ignored) { }
-            });
-        }
-
-        @JavascriptInterface
         public void hideLiveNotification() {
             runOnUiThread(() -> MainActivity.this.hideLiveNotification());
         }
