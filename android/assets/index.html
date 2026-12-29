@@ -724,7 +724,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.29.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.30.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -1028,7 +1028,13 @@ function sheetHeight(state){
   if(state===1)return Math.round(vh*0.52);
   return vh-178; // tutta su, sotto la ricerca; dentro scorre
 }
+function closeSections(keep){
+  if(keep!=="search"){$("favpanel").style.display="none";$("results").style.display="none";}
+  if(keep!=="sheet"&&sheetState>0&&!document.body.classList.contains("navsheet"))expandSheet(0);
+  if(keep!=="page")document.querySelectorAll(".page.open").forEach(pg=>pg.classList.remove("open"));
+}
 function expandSheet(state){
+  if(state>0)closeSections("sheet");
   sheetState=state;
   sheet.style.height=sheetHeight(state)+"px";
   positionSideBtns();
@@ -1067,7 +1073,7 @@ function positionSideBtns(){
 }
 
 /* ---------- schermate intere ---------- */
-function openPage(id){$(id).classList.add("open");}
+function openPage(id){closeSections("page");$(id).classList.add("open");}
 function closePage(id){$(id).classList.remove("open");}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closePage(b.dataset.close));
 $("settingsBtn").onclick=()=>{renderFavManage();refreshDevices();loadPlaylists();openPage("settingsPage");};
@@ -1248,10 +1254,27 @@ function renderFavPanel(){
       'Cerca un luogo e salvalo nei preferiti con nome e icona: lo ritrovi qui, come su Google Maps.</div>';
   }
   panel.innerHTML=html;
-  panel.querySelectorAll("[data-fav]").forEach(el=>el.onclick=()=>{
+  panel.querySelectorAll("[data-fav]").forEach(el=>{
+    let pressTimer=null,longPressed=false;
+    el.addEventListener("pointerdown",()=>{
+      longPressed=false;
+      pressTimer=setTimeout(()=>{
+        longPressed=true;
+        const idx=parseInt(el.dataset.fav),f=favorites()[idx];
+        if(f&&confirm("Eliminare il preferito \""+f.name+"\"?")){
+          const arr=favorites();arr.splice(idx,1);saveFavorites(arr);
+          renderFavPanel();toast("Preferito eliminato: "+f.name);
+        }
+      },550);
+    });
+    ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+      el.addEventListener(ev,()=>clearTimeout(pressTimer)));
+    el.onclick=()=>{
+    if(longPressed)return;
     const f=favorites()[parseInt(el.dataset.fav)];
     panel.style.display="none";$("dest").value=f.name;
     setDestination(f.lat,f.lon,f.name,f.brief);
+    };
   });
   panel.querySelectorAll("[data-rec]").forEach(el=>el.onclick=()=>{
     const r=recents()[parseInt(el.dataset.rec)];
@@ -1265,6 +1288,7 @@ function renderFavPanel(){
   };
 }
 $("dest").addEventListener("focus",()=>{
+  closeSections("search");
   if(!$("dest").value.trim()){renderFavPanel();$("favpanel").style.display="block";}
 });
 document.addEventListener("click",e=>{
