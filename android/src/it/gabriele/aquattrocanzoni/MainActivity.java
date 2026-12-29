@@ -322,7 +322,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     .setSubText(sub)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
-                    .setSilent(true)
                     .setShowWhen(false)
                     .setColor(0xFF1DB954)
                     .setCategory(Notification.CATEGORY_NAVIGATION)
