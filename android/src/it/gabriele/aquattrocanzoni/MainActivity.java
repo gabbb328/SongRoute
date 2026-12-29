@@ -535,6 +535,34 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         @JavascriptInterface
+        public void setVoiceStyle(float pitch, float rate, String gender) {
+            runOnUiThread(() -> {
+                if (tts == null) return;
+                try {
+                    tts.setPitch(Math.max(0.5f, Math.min(2.0f, pitch)));
+                    tts.setSpeechRate(Math.max(0.5f, Math.min(2.0f, rate)));
+                    if (tts.getVoices() != null) {
+                        for (android.speech.tts.Voice v : tts.getVoices()) {
+                            String n = v.getName().toLowerCase();
+                            boolean female = n.contains("female") || n.contains("woman")
+                                    || n.contains("femmin") || n.contains("-f-")
+                                    || n.contains("alice") || n.contains("elsa");
+                            boolean male = n.contains("male") || n.contains("man")
+                                    || n.contains("maschil") || n.contains("-m-")
+                                    || n.contains("luca") || n.contains("paolo");
+                            if (("female".equals(gender) && female)
+                                    || ("male".equals(gender) && male)) {
+                                tts.setVoice(v);
+                                break;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void stopSpeaking() {
             if (tts != null) tts.stop();
             abandonDuck();

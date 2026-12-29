@@ -631,6 +631,26 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
             <small>La musica si abbassa un po' e la voce dice svolte, fermate e canzoni.</small></div>
           <div class="switch" id="voiceSwitch"></div>
         </div>
+        <label style="display:block;margin-top:14px;font-size:13.5px;color:var(--muted);font-weight:650">Voce</label>
+        <div class="seg" id="voiceGenderSeg" style="margin:8px 0">
+          <button data-v="female">Femminile</button>
+          <button data-v="male">Maschile</button>
+        </div>
+        <label style="display:block;margin-top:10px;font-size:13.5px;color:var(--muted);font-weight:650">Stile di voce</label>
+        <select id="voiceStyleSel" style="width:100%;background:var(--sheet2);border:0;color:var(--text);
+          border-radius:13px;padding:13px;font-size:15px;margin:8px 0;font-family:inherit">
+          <option value="normale">Normale</option>
+          <option value="calda">Calda e morbida</option>
+          <option value="energica">Energica</option>
+          <option value="narratore">Narratore</option>
+          <option value="giovane">Giovane</option>
+          <option value="profonda">Profonda</option>
+          <option value="robot">Robot</option>
+          <option value="radio">Radio DJ</option>
+        </select>
+        <label style="display:block;margin-top:10px;font-size:13.5px;color:var(--muted);font-weight:650">
+          Velocità <span id="voiceSpeedVal"></span></label>
+        <input type="range" id="voiceSpeed" min="60" max="160" step="5" style="width:100%;margin:10px 0">
         <div class="row" style="margin-top:8px">
           <button class="btn" id="voiceTest"><svg class="ic sm"><use href="#i-volume"/></svg>Prova la voce</button>
         </div>
@@ -687,7 +707,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.18.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.19.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -1056,6 +1076,34 @@ $("voiceSwitch").onclick=()=>{
   if(settings.voice)speak("Voce guida attiva. La musica si abbassa quando parlo.",true);
 };
 $("voiceBtn").onclick=()=>$("voiceSwitch").click();
+const VOICE_STYLES={normale:[1,1],calda:[0.92,0.92],energica:[1.12,1.12],
+  narratore:[0.85,0.88],giovane:[1.25,1.05],profonda:[0.7,0.9],robot:[0.55,0.95],radio:[1.05,1.18]};
+function applyVoiceStyle(){
+  const gender=localStorage.getItem("aqc_voice_gender")||"female";
+  const style=localStorage.getItem("aqc_voice_style")||"normale";
+  const speed=parseInt(localStorage.getItem("aqc_voice_speed")||"100",10)/100;
+  document.querySelectorAll("#voiceGenderSeg button").forEach(b=>
+    b.classList.toggle("sel",b.dataset.v===gender));
+  $("voiceStyleSel").value=style;
+  $("voiceSpeed").value=Math.round(speed*100);
+  $("voiceSpeedVal").textContent=Math.round(speed*100)+"%";
+  const base=VOICE_STYLES[style]||VOICE_STYLES.normale;
+  const pitch=base[0]*(gender==="female"?1.08:0.92);
+  if(window.Android&&Android.setVoiceStyle)Android.setVoiceStyle(pitch,base[1]*speed,gender);
+}
+document.querySelectorAll("#voiceGenderSeg button").forEach(b=>b.onclick=()=>{
+  localStorage.setItem("aqc_voice_gender",b.dataset.v);applyVoiceStyle();
+  speak("Casa è a quattro canzoni.",true);
+});
+$("voiceStyleSel").onchange=()=>{
+  localStorage.setItem("aqc_voice_style",$("voiceStyleSel").value);applyVoiceStyle();
+  speak("Casa è a quattro canzoni. Gira a sinistra al ritornello.",true);
+};
+$("voiceSpeed").oninput=()=>{
+  localStorage.setItem("aqc_voice_speed",$("voiceSpeed").value);applyVoiceStyle();
+};
+$("voiceSpeed").onchange=()=>speak("Casa è a quattro canzoni.",true);
+applyVoiceStyle();
 $("voiceTest").onclick=()=>{
   const s=songs[nowIndex%songs.length];
   speak("Casa è a quattro canzoni. Gira a sinistra circa al ritornello di "+(s?s.title:"questa canzone")+".",true);
