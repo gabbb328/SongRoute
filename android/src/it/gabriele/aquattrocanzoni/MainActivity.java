@@ -65,6 +65,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            try {
+                getSharedPreferences("songroute", MODE_PRIVATE).edit()
+                        .putString("last_crash", String.valueOf(error)).apply();
+            } catch (Exception ignored) {
+            }
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
         notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -114,10 +121,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         handleIntent(getIntent());
-        if (savedInstanceState == null
-                || webView.restoreState(savedInstanceState) == null) {
-            webView.loadUrl("file:///android_asset/index.html");
+        boolean restored = false;
+        try {
+            restored = savedInstanceState != null
+                    && webView.restoreState(savedInstanceState) != null;
+        } catch (Exception ignored) {
         }
+        if (!restored) webView.loadUrl("file:///android_asset/index.html");
     }
 
     @Override
@@ -582,7 +592,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 getSharedPreferences("songroute", MODE_PRIVATE).edit()
                         .putString("widget_title", title)
                         .putString("widget_sub", sub).apply();
-                SongRouteWidget.refresh(MainActivity.this);
+                try { SongRouteWidget.refresh(MainActivity.this); }
+                catch (Exception ignored) { }
             });
         }
 

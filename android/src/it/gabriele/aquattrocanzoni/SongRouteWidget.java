@@ -31,8 +31,12 @@ public class SongRouteWidget extends AppWidgetProvider {
     }
 
     static void refresh(Context context) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, SongRouteWidget.class));
-        for (int id : ids) update(context, manager, id);
+        try {
+            AppWidgetManager manager = AppWidgetManager.getInstance(context);
+            int[] ids = manager.getAppWidgetIds(
+                    new ComponentName(context, SongRouteWidget.class));
+            for (int id : ids) update(context, manager, id);
+        } catch (Exception ignored) {
+        }
     }
 }

@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 0.33.0 Protezioni anti-crash
 - 0.32.0 Riapertura senza ripartire da zero (singleTask)
 - 0.31.0 Now Bar solo indicazioni, widget Android, changelog in impostazioni, Release GitHub
 - 0.30.0 Elimina preferiti tenendo premuto, priorita sezioni, tastiera fissa
