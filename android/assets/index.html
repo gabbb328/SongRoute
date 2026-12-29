@@ -652,7 +652,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.14.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.15.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -1041,7 +1041,33 @@ function setMyPos(lat,lon,center){
     map.easeTo({center:[lon,lat],duration:900});
     updateNavCard();
   }
-  rememberStreet();checkArrival();checkVoiceManeuver();
+  rememberStreet();checkArrival();checkVoiceManeuver();checkOffRoute();
+}
+let offRouteCount=0,rerouting=false,lastReroute=0;
+function distToRouteM(){
+  if(!route||!myPos)return 0;
+  let best=1e12;
+  for(const c of route.coords){
+    const d=distM(myPos,{lat:c[0],lon:c[1]});
+    if(d<best)best=d;
+  }
+  return best;
+}
+async function checkOffRoute(){
+  if(!navigating||simulating||!route||rerouting)return;
+  if(Date.now()-lastReroute<20000)return;
+  const d=distToRouteM();
+  if(d>90){
+    offRouteCount++;
+    if(offRouteCount>=2){
+      offRouteCount=0;rerouting=true;lastReroute=Date.now();
+      toast("Hai cambiato strada: ricalcolo il percorso…");
+      speak("Ricalcolo il percorso.",true);
+      try{await planRoute();}catch(e){}
+      rerouting=false;
+      updateNavCard();notifyLive(true);
+    }
+  }else offRouteCount=0;
 }
 function locate(center){
   if(!navigator.geolocation){toast("Posizione non disponibile su questo telefono.");return;}
@@ -2187,8 +2213,26 @@ async function spotifyControl(action){
 }
 async function startPlaybackQueue(){
   if(!spotifyMode)return;
-  const playable=songs.filter(x=>x.id).slice(0,40);
+  const playable=songs.filter(x=>x.id).slice(0,200);
   if(!playable.length)return;
+  // tante canzoni: le mette tutte in una volta sul telefono via internet
+  if(playable.length>30){
+    try{
+      const device=await ensureDevice();
+      if(device){
+        await spotifyApi("/me/player/play?device_id="+device.id,"PUT",
+          {uris:playable.slice(0,100).map(x=>"spotify:track:"+x.id)});
+        for(let i=100;i<playable.length;i++){
+          await spotifyApi("/me/player/queue?uri="+
+            encodeURIComponent("spotify:track:"+playable[i].id),"POST");
+          await new Promise(r=>setTimeout(r,300));
+        }
+        toast("Messe "+playable.length+" canzoni sul telefono.");
+        setTimeout(refreshSpotify,1500);
+        return;
+      }
+    }catch(e){}
+  }
   // prima scelta: collegamento diretto, play + coda vera su Spotify
   if(!remoteReady){connectRemote();await new Promise(r=>setTimeout(r,1600));}
   if(remoteReady&&window.Android&&Android.spotifyRemote){
@@ -2414,12 +2458,17 @@ async function refreshSpotify(){
       const chosenPl=localStorage.getItem("aqc_playlist_id");
       if(chosenPl){
         try{
-          const pl=await spotifyApi("/playlists/"+chosenPl+"/tracks?limit=100");
-          let tracks=(pl&&pl.items||[]).map(i=>i.track).filter(t=>t&&t.id);
+          let items=[];
+          for(let off=0;off<200;off+=100){
+            const pl=await spotifyApi("/playlists/"+chosenPl+"/tracks?limit=100&offset="+off);
+            items=items.concat((pl&&pl.items)||[]);
+            if(!pl||!pl.next)break;
+          }
+          let tracks=items.map(i=>i.track).filter(t=>t&&t.id);
           if(tracks.length){
             const idx=tracks.findIndex(t=>t.id===cur.item.id);
             if(idx>0)tracks=tracks.slice(idx).concat(tracks.slice(0,idx));
-            songs=tracks.slice(0,40).map((t,i)=>trackToSong(t,i===0&&idx>=0?remain:undefined));
+            songs=tracks.slice(0,200).map((t,i)=>trackToSong(t,i===0&&idx>=0?remain:undefined));
             lastTrackId=songs[0].id;nowIndex=0;
             updateNowUI();if(route)renderRoute();else renderSongList(null);
             rememberStreet();notifyLive(false);
