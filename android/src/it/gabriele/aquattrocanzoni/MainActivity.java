@@ -348,6 +348,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         .invoke(b, sub == null ? "" : sub);
             } catch (Exception ignored) {
             }
+            // Live Update Android 16 / Now Bar Samsung: ProgressStyle
+            try {
+                Class<?> psClass = Class.forName("android.app.Notification$ProgressStyle");
+                Object ps = psClass.getDeclaredConstructor().newInstance();
+                psClass.getMethod("setProgress", int.class)
+                        .invoke(ps, Math.max(0, Math.min(100, progress)));
+                b.getClass().getMethod("setStyle", Notification.Style.class)
+                        .invoke(b, ps);
+            } catch (Exception ignored) {
+            }
             if (notificationManager != null) {
                 notificationManager.notify(NOTIF_ID, b.build());
             }
