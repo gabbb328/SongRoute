@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 0.31.13 Tema coerente, picker 5 per riga, account Spotify
 - 0.31.12 Strada lunga scelta con criterio sensato
 - 0.31.11 Strada lunga fino a +10 canzoni, numero ricordato
 - 0.31.10 Contrasti stile corretti

@@ -457,6 +457,17 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
 #sidebtns .iconbtn{background:#212121!important;color:#fff!important}
 #dirpanel{background:#212121!important;color:#fff!important}
 #dirpanel .dt{color:#fff!important}
+
+/* tema coerente: box bianche su sfondo nero, testo scuro dentro */
+.fullscreen{background:#111!important;color:#fff!important}
+.fullscreen .card{background:#fff!important;color:#111!important}
+.fullscreen .card *{color:#111}
+.fullscreen h3{color:#fff!important}
+#sidebtns{z-index:20!important}
+#sheet{z-index:40!important}
+#dirpanel{z-index:45!important}
+#longPicker{display:none;grid-template-columns:repeat(5,1fr);gap:6px}
+#settingsBtn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 </style>
 </head>
 <body data-theme="light">
@@ -760,7 +771,7 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.31.12 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.31.13 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -806,6 +817,29 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
       <div class="listrow" data-version="0.3.0"><span class="rt"><b>0.3.0</b><small>SongRoute mezzi testi</small></span><span style="color:var(--muted)">Scarica</span></div>
       <div class="listrow" data-version="0.2.0"><span class="rt"><b>0.2.0</b><small>Mappa 3D temi</small></span><span style="color:var(--muted)">Scarica</span></div>
       <div class="listrow" data-version="0.1.0"><span class="rt"><b>0.1.0</b><small>A Quattro Canzoni</small></span><span style="color:var(--muted)">Scarica</span></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="fullscreen" id="accountPage">
+  <div class="fshead">
+    <button class="iconbtn" data-close="accountPage"><svg class="ic"><use href="#i-chev-down"/></svg></button>
+    <h2>Account Spotify</h2>
+    <button class="iconbtn" id="accountSettings" title="Impostazioni"><svg class="ic"><use href="#i-settings"/></svg></button>
+  </div>
+  <div class="fsbody">
+    <div class="card" style="display:flex;gap:16px;align-items:center">
+      <img id="accountAvatar" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;background:#1db954;transition:transform .5s">
+      <div>
+        <div id="accountName" style="font-size:22px;font-weight:800">Spotify</div>
+        <div id="accountPlan" style="color:#555">Collega Spotify per vedere il piano</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <p style="line-height:1.6">Con Premium SongRoute comanda play, skip e coda sul telefono.
+      Con Spotify gratis segue la canzone che suona e calcola strada e canzoni.</p>
+      <button class="btn" id="accountLogout" style="width:100%;padding:14px">Esci dall'account</button>
     </div>
   </div>
 </div>
@@ -1148,10 +1182,7 @@ function expandSheet(state){
   head.addEventListener("click",()=>{if(!moved&&sheetState===0)expandSheet(1);});
 })();
 function positionSideBtns(){
-  const dp=$("dirpanel");
-  const top=dp.style.display==="block"?(86+dp.offsetHeight+12):150;
-  $("sidebtns").style.top="calc(env(safe-area-inset-top,0px) + "+top+"px)";
-  $("turnbanner").style.top="calc(env(safe-area-inset-top,0px) + "+(top+56)+"px)";
+  $("sidebtns").style.top="calc(env(safe-area-inset-top,0px) + 150px)";
 }
 
 /* ---------- schermate intere ---------- */
@@ -1166,8 +1197,16 @@ document.querySelectorAll("[data-version]").forEach(el=>el.onclick=()=>{
   if(window.Android&&Android.openExternal)Android.openExternal(url);
   else window.open(url,"_blank");
 });
-$("settingsBtn").onclick=()=>{renderFavManage();refreshDevices();loadPlaylists();openPage("settingsPage");};
-$("openSettings2").onclick=()=>$("settingsBtn").click();
+$("settingsBtn").title="Account Spotify";
+$("settingsBtn").onclick=()=>{openPage("accountPage");detectSpotifyPlan();};
+$("accountSettings").onclick=()=>{renderFavManage();refreshDevices();loadPlaylists();openPage("settingsPage");};
+$("accountLogout").onclick=()=>{
+  ["aqc_access","aqc_refresh","aqc_expires"].forEach(k=>localStorage.removeItem(k));
+  spotifyMode=false;toast("Uscito dall'account Spotify.");
+  $("accountName").textContent="Spotify";
+  $("accountPlan").textContent="Non collegato";
+};
+$("openSettings2").onclick=()=>$("accountSettings").click();
 
 /* ---------- voce guida ---------- */
 function speak(text,force){
@@ -2140,7 +2179,7 @@ function paintRouteOptions(){
 $("optShort").onclick=()=>{routeLong=false;paintRouteOptions();planRoute();};
 $("optLong").onclick=()=>{
   if(routeLong){ // riclicco: scelgo quante canzoni in più, fino a 10
-    const picker=$("longPicker");picker.style.display="flex";picker.innerHTML="";
+    const picker=$("longPicker");picker.style.display="grid";picker.innerHTML="";
     for(let n=1;n<=10;n++){
       const b=document.createElement("button");b.textContent="+"+n;
       b.style.cssText="flex:1;min-width:44px;padding:12px 0;border-radius:999px;border:2px solid "+
@@ -2524,6 +2563,13 @@ let spotifyFree=false;
 async function detectSpotifyPlan(){
   try{
     const me=await spotifyApi("/me");
+    if(me){
+      $("accountName").textContent=me.display_name||me.id||"Spotify";
+      $("accountPlan").textContent=me.product==="premium"?"Spotify Premium":"Spotify gratis";
+      const img=me.images&&me.images[0]&&me.images[0].url;
+      if(img){$("accountAvatar").src=img;
+        $("settingsBtn").innerHTML='<img src="'+img+'" alt="Account Spotify">';}
+    }
     spotifyFree=!!(me&&me.product&&me.product!=="premium");
     if(spotifyFree){
       $("deviceState").textContent="Spotify gratis: SongRoute segue la canzone che suona e calcola strada e canzoni. Play e skip li fai da Spotify, qui si aggiorna tutto da solo.";
