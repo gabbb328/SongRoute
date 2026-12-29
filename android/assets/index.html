@@ -549,9 +549,10 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
     </button>
     <button id="optLong" style="flex:1;padding:14px;border-radius:18px;border:2px solid #444;background:#212121;color:#fff;text-align:left">
       <b style="font-size:16px">Strada lunga</b><br>
-      <span style="color:#aaa;font-size:13px">+1 canzone, goditela</span>
+      <span id="longSongsLabel" style="color:#aaa;font-size:13px">+1 canzone, goditela</span>
     </button>
   </div>
+  <div id="longPicker" style="display:none;gap:6px;flex-wrap:wrap;margin:0 0 10px"></div>
   <div id="startrow">
     <button class="btn primary" id="startNav"><svg class="ic"><use href="#i-nav"/></svg>Avvia la navigazione</button>
   </div>
@@ -759,7 +760,7 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.31.10 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.31.11 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2127,17 +2128,37 @@ function checkVoiceManeuver(){
   renderManeuver();
 }
 let routeLong=false;
+let longSongs=parseInt(localStorage.getItem("aqc_long_songs")||"1")||1;
+function paintLongLabel(){
+  $("longSongsLabel").textContent="+"+longSongs+(longSongs===1?" canzone":" canzoni")+", goditela";
+  $("longWay").innerHTML="Strada lunga +"+longSongs;
+}
 function paintRouteOptions(){
   $("optShort").style.borderColor=routeLong?"#444":"#ff0000";
   $("optLong").style.borderColor=routeLong?"#ff0000":"#444";
 }
 $("optShort").onclick=()=>{routeLong=false;paintRouteOptions();planRoute();};
-$("optLong").onclick=()=>{routeLong=true;paintRouteOptions();$("longWay").click();};
+$("optLong").onclick=()=>{
+  if(routeLong){ // riclicco: scelgo quante canzoni in più, fino a 10
+    const picker=$("longPicker");picker.style.display="flex";picker.innerHTML="";
+    for(let n=1;n<=10;n++){
+      const b=document.createElement("button");b.textContent="+"+n;
+      b.style.cssText="flex:1;min-width:44px;padding:12px 0;border-radius:999px;border:2px solid "+
+        (n===longSongs?"#ff0000":"#444")+";background:#212121;color:#fff;font-weight:700";
+      b.onclick=()=>{longSongs=n;localStorage.setItem("aqc_long_songs",String(n));
+        paintLongLabel();picker.style.display="none";$("longWay").click();};
+      picker.appendChild(b);
+    }
+    return;
+  }
+  routeLong=true;paintRouteOptions();$("longWay").click();
+};
+paintLongLabel();
 $("longWay").onclick=async()=>{
   if(!route||!destination){toast("Prima imposta una destinazione, poi allunghiamo la strada di una canzone.");return;}
   if(travelMode!=="car"){toast("La strada lunga vale in auto: cambia mezzo in Auto.");return;}
   const alts=(window._altRoutes||[]).slice(1);
-  const better=alts.find(r=>r.duration>route.duration+30);
+  const better=alts.find(r=>r.duration>route.duration+longSongs*120);
   if(better){route=better;spokenSteps=new Set();renderRoute();renderDirections();fitRoute();
     toast("Strada lunga scelta: circa "+fmtMin(route.duration)+", una canzone in più.");
     speak("Strada lunga: una canzone in più.");return;}
@@ -2145,11 +2166,11 @@ $("longWay").onclick=async()=>{
   const a=myPos,b=destination;
   const mx=(a.lat+b.lat)/2,my=(a.lon+b.lon)/2;
   const dx=b.lat-a.lat,dy=b.lon-a.lon;
-  for(const k of[0.18,0.3,0.45,-0.18,-0.3]){
+  for(const k of[0.18,0.3,0.45,0.6,0.8,1.0,-0.18,-0.3,-0.45,-0.6]){
     const wp={lat:mx-dy*k,lon:my+dx*k};
     try{
       const routes=await fetchOsrm([myPos,wp,destination],"driving",false);
-      if(routes[0].duration>route.duration+40){
+      if(routes[0].duration>route.duration+longSongs*100){
         route=routes[0];spokenSteps=new Set();renderRoute();renderDirections();fitRoute();
         toast("Deviazione trovata: circa "+fmtMin(route.duration)+". Una canzone in più.");
         speak("Deviazione trovata: una canzone in più.");
