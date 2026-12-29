@@ -726,6 +726,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
     <div class="sec">
       <h3>Changelog</h3>
       <div class="card" style="font-size:14px;line-height:1.65">
+        <b>0.34.0</b> Anti-blocco tastiera/ricerca.<br>
         <b>0.33.0</b> Protezioni anti-crash.<br>
         <b>0.32.0</b> Riapertura senza ripartire da zero.<br>
         <b>0.31.0</b> Now Bar solo indicazioni, widget Android, changelog.<br>
@@ -762,7 +763,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       </div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.33.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.34.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2220,7 +2221,7 @@ function updateProgressUI(){
   $("npduration").textContent=fmtClock(s.duration);
   highlightLyric(p/1000);
 }
-setInterval(updateProgressUI,500);
+setInterval(updateProgressUI,1000);
 function openNowPlaying(){updateNowUI();openPage("nowplaying");}
 let npPanelMode=null;
 function renderNpPanel(){
@@ -2833,7 +2834,7 @@ $("disconnectSpotify").onclick=()=>{
   $("deviceState").textContent="";
   if(route)renderRoute();else renderSongList(null);
 };
-setInterval(()=>{if(spotifyMode&&!simulating)refreshSpotify();},7000);
+setInterval(()=>{if(spotifyMode&&!simulating&&!document.hidden)refreshSpotify();},10000);
 
 /* playlist Spotify scelte da Gabriele */
 async function loadPlaylists(){
@@ -2913,7 +2914,7 @@ window.onNotificationAction=function(cmd){
   }
   setTimeout(()=>notifyLive(true),900);
 };
-setInterval(()=>{if(navigating||(spotifyMode&&nowPlaying))notifyLive(false);},5000);
+setInterval(()=>{if(navigating)notifyLive(false);},8000);
 
 /* ---------- avvio ---------- */
 setTheme(settings.theme);
