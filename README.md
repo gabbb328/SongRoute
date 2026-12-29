@@ -1,1 +1,128 @@
-# SongRoute
+# SongRoute 🎧
+
+App Android separata (non Harmony Hub), ispirata al reel “What if we mix
+Apple Maps and Apple Music?”, ma con **Spotify** al posto di Apple Music.
+
+Invece di “casa è a 12 minuti”, dice **“casa è a quattro canzoni”**:
+ogni canzone è un tratto colorato della strada sulla mappa.
+
+## Cosa fa (v0.5.0)
+
+- Cerca una destinazione (OpenStreetMap/Nominatim) e calcola il percorso
+  in auto (OSRM), diviso in tratti colorati uno per canzone, in base alla
+  durata vera dei brani.
+- Titolo “<destinazione> è a N canzoni”, con km e minuti stimati.
+- Prossima svolta “a tempo di musica”: es. “Gira a destra, circa al
+  ritornello di …” (il ritornello è una stima sulla posizione nel brano:
+  Spotify non fornisce il punto esatto).
+- **Salta canzone**: la strada cambia colore.
+- **Strada lunga +1 canzone**: sceglie un percorso alternativo più lungo
+  o cerca una deviazione.
+- **Simula il viaggio** (20×): per provarla dal divano.
+- **Casa**: salva la destinazione casa e parti con un tocco.
+- **Arrivo**: “Resta in macchina finché finisce la canzone”, con i
+  secondi che mancano.
+- **Le mie strade**: ogni strada ricorda la canzone che suonava lì
+  (punti salvati solo sul telefono, max 2000).
+- **Modalità prova** senza Spotify: canzoni di esempio, tutto il resto
+  funziona già.
+
+
+- Stile Apple Maps/Apple Music del reel: ricerca a pillola, tendina
+  bianca che si tira su (trascina il titolo), banner svolta in alto.
+- Barra musica in una riga: copertina quadrata con bordi stondati,
+  titolo e artista sotto, indietro / play-pausa / avanti centrati,
+  barra di avanzamento.
+- Impostazioni: tema **Chiaro / Scuro / Canzone** (personalizzato dal
+  colore dominante della copertina Spotify) e mappa **Chiaro / Scuro /
+  3D chiaro / 3D scuro** con palazzi 3D veri (MapLibre + OpenFreeMap,
+  inclinazione e rotazione con le dita).
+- **Voce guida** attivabile/disattivabile: abbassa la musica (ducking
+  Android) e dice svolte e canzoni; microfono nella ricerca per
+  dettare la destinazione.
+
+
+- v0.3.0 SongRoute: niente emoji, icone SVG ovunque; stile Google Maps
+  (ricerca con preferiti salvabili con nome/icona/luogo breve e recenti,
+  pannello indicazioni con mezzi Auto / Treno-Pullman / A piedi / Bici e
+  data-ora di partenza e arrivo); indicazioni con linea continua e
+  punti di svolta in auto, fermate treno/pullman con tre puntini se
+  sono piu' di 20, tratti a piedi tratteggiati dello stesso colore
+  (dati Transitous, calcolati anche i collegamenti a piedi); scheda
+  info del luogo (Wikipedia se esiste); Now Playing stile Harmony Hub
+  toccando copertina/nome, con testi sincronizzati LRCLIB; impostazioni
+  in tasto separato (tema, mappa, voce, collegamento Spotify,
+  preferiti); tendina che si tira su tutta e poi scorre; tasto
+  orientamento (segue la direzione / Nord / Est / Sud / Ovest in alto)
+  al posto del vecchio tasto vicino alla ricerca; diagnosi audio
+  Spotify con dispositivi e "Fai suonare su questo telefono".
+  Il redirect Spotify resta aquattrocanzoni://callback, gia' registrato.
+
+
+- v0.4.0 correzioni bug segnalati da Gabriele: via il tasto Simula,
+  Avvia la navigazione lungo tutto; all'avvio pannelli/search/tendina
+  spariscono e resta mappa con indicazioni, banner svolta, scheda
+  arrivo e tasto Esci; zoom meno ingrandito. Spotify App Remote
+  diretto sul telefono (SDK ufficiale + Gson nel dex): play/pausa/
+  salta e stato preciso senza aprire Spotify; coda riempita fino a
+  coprire il viaggio; stessa canzone = strada ferma, niente
+  risincronizzazioni a caso; durata piena separata dal tempo rimasto.
+
+
+- v0.5.0: correzioni dai video di Gabriele (tema Canzone appena tinto,
+  accento sempre blu, pannello indicazioni compatto, tendina chiusa
+  alla scelta destinazione, titolo canzoni sempre aggiornato, arrivato
+  solo in navigazione vera) e notifiche live Android: notifica ongoing
+  con indicazioni, progresso e controlli, sessione multimediale per
+  Now Bar Samsung e controlli Android, promossa su Android 16;
+  interruttore e permesso nelle impostazioni.
+
+## Collegare Spotify (una volta sola)
+
+L’app usa il login Spotify PKCE: nessun segreto dentro l’APK.
+
+1. Su `developer.spotify.com/dashboard` apri la tua app Spotify
+   (quella che usi già per Harmony Hub).
+2. In **Settings → Redirect URIs** aggiungi: `aquattrocanzoni://callback`
+   e salva.
+3. Copia il **Client ID**, incollalo nell’app (sezione Spotify) e tocca
+   **Collega Spotify**. Autorizza nel browser: torni da solo nell’app.
+4. Da lì le canzoni del viaggio sono quelle in riproduzione + la coda
+   Spotify; se non suona niente, usa le tue più ascoltate come previsione.
+   Play/pausa/salta richiedono Spotify Premium e un dispositivo attivo.
+
+Il Client ID non è una password e resta salvato solo sul telefono.
+
+## Installare l’APK
+
+`dist/SongRoute-0.5.0.apk` — Android 8.0+ (minSdk 26).
+Al primo avvio Android chiederà di consentire l’installazione da questa
+fonte e il permesso di posizione (serve per partire da dove sei).
+
+## Ricompilare
+
+```bash
+~/workspace/AQuattroCanzoni/build-apk.sh
+```
+
+Niente Gradle: JDK 17 + Android build-tools 34 in
+`~/workspace/tools/android-build` (scaricati una volta), poi
+aapt2 → javac → d8 → zipalign → apksigner (firma debug locale).
+L’APK finale va in `dist/`.
+
+## Struttura
+
+- `android/assets/index.html` — tutta l’interfaccia e la logica
+  (mappa Leaflet/OpenStreetMap, percorso OSRM, Spotify Web API).
+- `android/src/it/gabriele/aquattrocanzoni/MainActivity.java` — guscio
+  Android: WebView, permesso posizione, deep link
+  `aquattrocanzoni://callback` per il ritorno dal login Spotify,
+  SHA-256 per PKCE.
+- `android/AndroidManifest.xml`, `android/res/` — manifesto, tema, icona.
+
+## Limiti onesti
+
+- Le indicazioni non sostituiscono un navigatore vero; non usare il
+  telefono mentre guidi.
+- Tempi e percorso sono stime OSRM senza traffico in tempo reale.
+- “Al ritornello” è stimato dalla posizione nel brano.

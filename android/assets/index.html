@@ -1,0 +1,2101 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SongRoute</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<style>
+:root{
+  --accent:#1a73e8;--green:#1db954;--song:#1db954;
+  --sheet:#ffffff;--sheet2:#f1f3f4;--text:#202124;--muted:#5f6368;
+  --line:#e0e3e7;--pill:#ffffff;--shadow:0 2px 10px rgba(60,64,67,.32);
+}
+body[data-theme="dark"]{
+  --sheet:#202124;--sheet2:#303134;--text:#e8eaed;--muted:#bdc1c6;
+  --line:#3c4043;--pill:#202124;--shadow:0 2px 12px rgba(0,0,0,.6);
+}
+body[data-theme="song"]{
+  --sheet:var(--song-sheet,#202124);--sheet2:var(--song-sheet2,#303134);
+  --text:var(--song-text,#f5f5f7);--muted:var(--song-muted,#c9c9ce);
+  --line:rgba(140,140,150,.35);--pill:var(--song-pill,#202124);--accent:#1a73e8;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--text);
+  font-family:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif}
+#map{position:absolute;inset:0}
+.maplibregl-ctrl-attrib{font-size:9px!important}
+.maplibregl-ctrl-bottom-left{bottom:196px}
+.maplibregl-ctrl-bottom-right{display:none}
+.ic{width:22px;height:22px;fill:currentColor;flex:none;display:block}
+.ic.sm{width:18px;height:18px}.ic.lg{width:28px;height:28px}
+
+/* barra di ricerca stile Google Maps */
+#topbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;z-index:40}
+#searchpill{display:flex;align-items:center;gap:4px;background:var(--pill);border-radius:999px;
+  box-shadow:var(--shadow);padding:5px 6px 5px 16px}
+#searchpill .lens{color:var(--muted)}
+#dest{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);
+  font-size:17px;padding:10px 6px;font-family:inherit}
+#dest::placeholder{color:var(--muted)}
+.iconbtn{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:transparent;
+  color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.iconbtn:active{background:var(--sheet2)}
+#settingsBtn{background:linear-gradient(135deg,var(--green),#0a84ff);color:#fff}
+#favpanel,#results{margin-top:8px;background:var(--pill);border-radius:20px;box-shadow:var(--shadow);
+  overflow:hidden;display:none;max-height:62vh;overflow-y:auto}
+#favchips{display:flex;gap:8px;padding:14px 14px 6px;overflow-x:auto}
+.chip{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);
+  background:var(--pill);color:var(--text);border-radius:999px;padding:8px 14px 8px 10px;
+  font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.chip .ic{color:var(--accent)}
+.listrow{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;border-top:1px solid var(--line)}
+.listrow:first-of-type{border-top:0}
+.listrow .ric{width:38px;height:38px;border-radius:50%;background:var(--sheet2);color:var(--muted);
+  display:flex;align-items:center;justify-content:center;flex:none}
+.listrow .rt{flex:1;min-width:0}
+.listrow .rt b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listrow .rt small{color:var(--muted);display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.paneltitle{padding:12px 16px 4px;font-size:13px;font-weight:700;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--muted)}
+
+/* pannello indicazioni stile Google Maps */
+#dirpanel{position:absolute;top:calc(env(safe-area-inset-top,0px) + 74px);left:12px;right:12px;z-index:35;
+  background:var(--pill);border-radius:20px;box-shadow:var(--shadow);padding:12px 14px;display:none}
+.dirrow{display:flex;align-items:center;gap:12px;padding:5px 2px}
+.dirrow .dot-o{width:12px;height:12px;border-radius:50%;border:3.5px solid var(--accent);flex:none;margin-left:4px}
+.dirrow .pin-d{color:#d93025;flex:none;display:flex}
+.dirrow .dt{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dirrow .dt small{display:block;color:var(--muted);font-size:12.5px}
+#modetabs{display:flex;gap:4px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+#modetabs button{flex:1;background:transparent;border:0;border-radius:14px;padding:7px 2px 5px;
+  color:var(--muted);cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px}
+#modetabs button .mt{font-size:12px;font-weight:600}
+#modetabs button.sel{background:rgba(26,115,232,.13);color:var(--accent)}
+#daterow{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:10px;align-items:center}
+#daterow .clockic{display:none}
+#daterow .ic{color:var(--muted)}
+#daterow label{font-size:13px;color:var(--muted);font-weight:600}
+#daterow input{background:var(--sheet2);border:0;border-radius:10px;color:var(--text);
+  padding:8px;font-size:13px;font-family:inherit;width:100%;min-width:0}
+#startrow{display:flex;margin-top:12px}
+#startNav{width:100%;padding:16px;font-size:17px;border-radius:999px}
+body.navmode #topbar,body.navmode #dirpanel,body.navmode #sheet{display:none!important}
+body.navmode #turnbanner{left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px)!important;
+  padding:16px 18px;border-radius:20px}
+body.navmode #turntext{font-size:20px}
+body.navmode #sidebtns{top:calc(env(safe-area-inset-top,0px) + 118px)!important}
+#navcard{position:absolute;left:12px;right:12px;z-index:35;background:var(--pill);
+  border-radius:20px;box-shadow:var(--shadow);padding:13px 16px;display:none;align-items:center;gap:12px;
+  bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+body.navmode #navcard{display:flex}
+#navEta{flex:1;min-width:0}
+#navEta b{font-size:21px;display:block}
+#navEta small{color:var(--muted);font-size:13.5px}
+#startrow button{flex:1}
+
+/* banner svolta */
+#turnbanner{position:absolute;left:12px;right:74px;top:calc(env(safe-area-inset-top,0px) + 206px);z-index:30;background:var(--pill);
+  border-radius:18px;box-shadow:var(--shadow);padding:11px 15px;display:none;align-items:center;gap:12px}
+#turnarrow{color:var(--accent);flex:none;display:flex}
+#turnarrow .ic{width:32px;height:32px}
+#turntext{font-size:16.5px;font-weight:700;line-height:1.25}
+#turnsub{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* pulsanti laterali */
+#sidebtns{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 150px);z-index:30;display:flex;flex-direction:column;gap:10px}
+#sidebtns .iconbtn{width:46px;height:46px;background:var(--pill);box-shadow:var(--shadow);color:var(--text)}
+#sidebtns .iconbtn.on{background:var(--accent);color:#fff}
+#orientBtn .needle{transition:transform .35s}
+#orientLabel{position:absolute;right:64px;top:12px;background:var(--pill);box-shadow:var(--shadow);
+  border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:600;display:none;white-space:nowrap}
+
+/* tendina */
+#sheet{position:absolute;left:0;right:0;z-index:20;background:var(--sheet);
+  border-radius:24px 24px 0 0;box-shadow:0 -4px 24px rgba(60,64,67,.35);
+  bottom:calc(88px + env(safe-area-inset-bottom,0px));height:150px;
+  display:flex;flex-direction:column;transition:height .34s cubic-bezier(.32,.72,.24,1)}
+#sheet.dragging{transition:none}
+#sheethead{flex:none;padding:8px 20px 6px;touch-action:none;cursor:grab}
+#grab{width:38px;height:5px;border-radius:3px;background:var(--muted);opacity:.45;margin:0 auto 12px}
+#headline{font-size:27px;font-weight:700;letter-spacing:-.01em;line-height:1.14}
+#headline .n{color:var(--accent)}
+#subline{color:var(--muted);font-size:14.5px;margin-top:4px;line-height:1.4}
+#sheetbody{overflow-y:auto;padding:6px 20px 26px;-webkit-overflow-scrolling:touch;flex:1}
+.sec{margin-top:22px}
+.sec h3{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
+.card{background:var(--sheet2);border-radius:18px;padding:14px}
+.row{display:flex;gap:9px;flex-wrap:wrap}
+.row button{flex:1;min-width:96px}
+button.btn{background:var(--sheet2);color:var(--text);border:0;border-radius:999px;
+  padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.btn:active{transform:scale(.97)}
+button.btn.primary{background:var(--accent);color:#fff}
+button.btn.green{background:var(--green);color:#04150a}
+.seg{display:flex;background:var(--sheet2);border-radius:999px;padding:3px;gap:3px}
+.seg button{flex:1;background:transparent;border:0;border-radius:999px;padding:9px 4px;
+  font-size:13.5px;color:var(--muted);cursor:pointer;font-family:inherit;font-weight:600}
+.seg button.sel{background:var(--sheet);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.22)}
+.switchrow{display:flex;align-items:center;gap:12px;padding:6px 2px}
+.switchrow .lab{flex:1}
+.switchrow .lab b{font-size:16px;display:block}
+.switchrow .lab small{color:var(--muted);font-size:13px;line-height:1.4;display:block;margin-top:2px}
+.switch{flex:none;width:52px;height:32px;border-radius:999px;background:#bdc1c6;position:relative;cursor:pointer;transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:left .2s}
+.switch.on{background:var(--green)}
+.switch.on::after{left:22px}
+input[type=text].field{width:100%;background:var(--sheet2);border:0;color:var(--text);
+  border-radius:14px;padding:13px;font-size:15px;outline:none;margin:8px 0;font-family:inherit}
+details{font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px}
+summary{color:var(--text);font-weight:650;cursor:pointer;font-size:15px}
+code{background:rgba(127,127,127,.18);border-radius:6px;padding:1px 6px;word-break:break-all}
+#status{font-size:13px;color:var(--muted);line-height:1.55;margin-top:20px}
+#toast{position:absolute;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:90;
+  background:#202124;color:#e8eaed;border-radius:14px;padding:14px 16px;font-size:14.5px;line-height:1.45;
+  box-shadow:0 8px 28px rgba(0,0,0,.4);display:none}
+#arrived{display:none;background:linear-gradient(135deg,var(--green),#0e7a38);color:#fff;
+  border-radius:18px;padding:16px;margin-top:14px}
+#arrived .big{font-size:22px;font-weight:800;display:flex;align-items:center;gap:9px}
+#arrivedTxt{font-size:15px;margin-top:5px;line-height:1.45}
+#arrived button{background:rgba(255,255,255,.22);color:#fff;margin-top:11px;width:100%}
+
+/* info luogo */
+#placecard{display:none}
+#placecard img{width:100%;height:150px;object-fit:cover;border-radius:14px;margin-bottom:11px}
+#placeName{font-size:20px;font-weight:700}
+#placeMeta{color:var(--muted);font-size:13.5px;margin-top:3px;line-height:1.45}
+#placeWiki{font-size:14.5px;line-height:1.55;margin-top:9px}
+.favform{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.iconpick{display:flex;gap:8px;margin:9px 0}
+.iconpick button{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);
+  background:var(--pill);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.iconpick button.sel{border-color:var(--accent);color:var(--accent);background:rgba(26,115,232,.1)}
+
+/* indicazioni: linea continua con punti, fermate, tratti a piedi tratteggiati */
+.timeline{position:relative;margin-left:15px}
+.timeline::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;
+  border-radius:2px;background:var(--line)}
+.tstep{position:relative;padding:9px 0 9px 30px}
+.tstep .tdot{position:absolute;left:-6.5px;top:15px;width:16px;height:16px;border-radius:50%;
+  background:var(--sheet);border:3.5px solid var(--accent);z-index:1}
+.tstep.walk .tdot{border-style:dashed;border-color:var(--muted)}
+.tstep .tt{font-size:15.5px;font-weight:650;line-height:1.35;display:flex;align-items:center;gap:8px}
+.tstep .tt .ic{color:var(--accent)}
+.tstep .ts{color:var(--muted);font-size:13px;margin-top:2px;line-height:1.45}
+.linebadge{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:800;
+  border-radius:8px;padding:3px 9px;font-size:13.5px}
+.stops{margin-top:7px;border-left:3px dashed var(--line);margin-left:7px;padding-left:16px}
+.stop{position:relative;padding:5px 0;font-size:14px}
+.stop::before{content:"";position:absolute;left:-21.5px;top:11px;width:8px;height:8px;
+  border-radius:50%;background:var(--sheet);border:2.5px solid var(--muted)}
+.stop small{color:var(--muted)}
+.stops .ellipsis{color:var(--muted);font-weight:800;letter-spacing:3px;padding:3px 0}
+
+/* elenco canzoni */
+#songlist{display:flex;flex-direction:column}
+.song{display:flex;align-items:center;gap:12px;padding:9px 2px;border-top:1px solid var(--line);cursor:pointer}
+.song:first-child{border-top:0}
+.song .dot{width:14px;height:14px;border-radius:4px;flex:none}
+.song .cover{width:44px;height:44px;border-radius:9px;flex:none;object-fit:cover;background:var(--sheet2)}
+.song .t{flex:1;min-width:0}
+.song .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.song .t small{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.song.now .t b{color:var(--accent)}
+
+/* barra musica */
+#musicbar{position:absolute;left:0;right:0;bottom:0;z-index:40;background:var(--pill);
+  box-shadow:0 -2px 16px rgba(60,64,67,.28);
+  padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);
+  display:flex;align-items:center;gap:12px}
+#cover{width:56px;height:56px;border-radius:13px;flex:none;overflow:hidden;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  background:linear-gradient(135deg,var(--song),#0a84ff);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#cover img{width:100%;height:100%;object-fit:cover;display:block}
+#nowmeta{flex:1;min-width:0;cursor:pointer}
+#nowTitle{font-size:16.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nowArtist{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+#progresswrap{height:4px;border-radius:2px;background:var(--line);margin-top:7px;overflow:hidden}
+#progress{height:100%;width:0%;background:var(--accent);border-radius:2px}
+#controls{flex:none;display:flex;align-items:center;justify-content:center;gap:2px}
+#controls button{background:transparent;border:0;color:var(--text);cursor:pointer;
+  width:46px;height:52px;display:flex;align-items:center;justify-content:center;padding:0}
+#controls .ic{width:27px;height:27px}
+#playBtn{width:56px!important;height:56px!important;border-radius:50%;background:var(--accent)!important;
+  color:#fff!important;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+
+/* schermate intere: impostazioni e Now Playing */
+.fullscreen{position:absolute;inset:0;z-index:60;background:var(--sheet);display:none;
+  flex-direction:column;overflow-y:auto}
+.fullscreen.open{display:flex}
+.fshead{position:sticky;top:0;background:var(--sheet);z-index:2;display:flex;align-items:center;gap:8px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px}
+.fshead h2{flex:1;margin:0;font-size:22px;font-weight:700}
+.fsbody{padding:6px 20px 34px}
+#nowplaying{color:#fff;background:#111}
+#npbg{position:absolute;inset:0;background-size:cover;background-position:center;
+  filter:blur(46px) brightness(.55) saturate(1.5);transform:scale(1.3)}
+#npcontent{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100%;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 26px calc(env(safe-area-inset-bottom,0px) + 24px)}
+#npcover{width:min(78vw,340px);aspect-ratio:1;border-radius:20px;margin:16px auto 24px;
+  overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55);display:flex;align-items:center;
+  justify-content:center;color:#fff;background:linear-gradient(135deg,var(--song),#0a84ff)}
+#npcover img{width:100%;height:100%;object-fit:cover;display:block}
+#nptitle{font-size:25px;font-weight:800;line-height:1.18;text-align:left}
+#npartist{font-size:18px;opacity:.75;margin-top:3px}
+#npprog{margin-top:24px}
+#npbar{height:5px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden;cursor:pointer}
+#npfill{height:100%;width:0%;background:#fff;border-radius:3px}
+#nptimes{display:flex;justify-content:space-between;font-size:12.5px;opacity:.75;margin-top:7px}
+#npcontrols{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:16px}
+#npcontrols button{background:transparent;border:0;color:#fff;cursor:pointer;
+  width:58px;height:58px;display:flex;align-items:center;justify-content:center}
+#npcontrols .ic{width:36px;height:36px}
+#npplay{width:74px!important;height:74px!important;border-radius:50%;background:#fff!important;color:#111!important}
+#npplay .ic{width:38px;height:38px}
+#npactions{display:flex;gap:10px;margin-top:20px}
+#npactions button{flex:1;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;
+  padding:12px;font-size:14.5px;font-weight:650;cursor:pointer;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;gap:8px}
+#npactions button.on{background:#fff;color:#111}
+#lyrics{display:none;margin-top:20px;background:rgba(0,0,0,.32);border-radius:20px;
+  padding:20px 20px 8px;max-height:46vh;overflow-y:auto}
+#lyrics .line{font-size:21px;font-weight:750;line-height:1.35;padding:7px 0;opacity:.38;transition:opacity .25s}
+#lyrics .line.active{opacity:1}
+#lyrics .plain{font-size:16.5px;line-height:1.65;white-space:pre-line;opacity:.92}
+#npdevice{margin-top:16px;font-size:13.5px;opacity:.8;text-align:center;line-height:1.5}
+.me-dot{background:#1a73e8;border:3.5px solid #fff;border-radius:50%;width:20px;height:20px;
+  box-shadow:0 2px 10px rgba(0,0,0,.4),0 0 0 7px rgba(26,115,232,.22)}
+.me-arrow{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;
+  border-bottom:20px solid #1a73e8;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.dest-pin{color:#d93025;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4));display:flex}
+.dest-pin .ic{width:38px;height:38px}
+</style>
+</head>
+<body data-theme="light">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94a7.6 7.6 0 0 0 0-1.88l2.03-1.58-1.93-3.34-2.4.97a7.7 7.7 0 0 0-1.62-.94L14.84 3h-3.86l-.38 2.57a7.7 7.7 0 0 0-1.62.94l-2.4-.97-1.93 3.34 2.03 1.58a7.6 7.6 0 0 0 0 1.88l-2.03 1.58 1.93 3.34 2.4-.97c.5.38 1.04.7 1.62.94l.38 2.57h3.86l.38-2.57c.58-.24 1.12-.56 1.62-.94l2.4.97 1.93-3.34-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5zM2 12l10 5 10-5-2.2-1.1L12 14.8 4.2 10.9 2 12zm0 5 10 5 10-5-2.2-1.1L12 19.8 4.2 15.9 2 17z"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></symbol>
+<symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm3.7 6.3-2 5.7-5.7 2 2-5.7 5.7-2zM12 18a1.4 1.4 0 1 1 1.4-1.4A1.4 1.4 0 0 1 12 18z"/></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="M18.9 6c-.2-.6-.8-1-1.4-1h-11c-.6 0-1.2.4-1.4 1L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-2.1-6zM6.5 16A1.5 1.5 0 1 1 8 14.5 1.5 1.5 0 0 1 6.5 16zm11 0A1.5 1.5 0 1 1 19 14.5a1.5 1.5 0 0 1-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></symbol>
+<symbol id="i-transit" viewBox="0 0 24 24"><path d="M12 2a8 8 0 0 0-8 8v6.5A2.5 2.5 0 0 0 6.5 19L5 20.5V22h2l1.5-3h7L17 22h2v-1.5L17.5 19A2.5 2.5 0 0 0 20 16.5V10a8 8 0 0 0-8-8zm-4 14.5A1.5 1.5 0 1 1 9.5 15 1.5 1.5 0 0 1 8 16.5zm8 0A1.5 1.5 0 1 1 17.5 15 1.5 1.5 0 0 1 16 16.5zM6 11V6.5A2.5 2.5 0 0 1 8.5 4h7A2.5 2.5 0 0 1 18 6.5V11H6z"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><path d="M13.5 5.5a2 2 0 1 0-2-2 2 2 0 0 0 2 2zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5.4 5.4 0 0 1-4.3-2.4l-1-1.6a2 2 0 0 0-1.7-1 2 2 0 0 0-1.2.5L8.6 8.4V13h2V9.6l.8-.7z"/></symbol>
+<symbol id="i-bike" viewBox="0 0 24 24"><path d="M15.5 5.5a1.5 1.5 0 1 0 1.5-1.5 1.5 1.5 0 0 0-1.5 1.5zM5 11a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm14-10a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4zM12.7 7 10 11H6.5L8 7.5A4 4 0 0 1 12.7 7zm1.8 1.2 2 2.8H13l1.5-2.8z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6H11v6H7a1 1 0 0 1-1-1v-9H3l9-8z"/></symbol>
+<symbol id="i-work" viewBox="0 0 24 24"><path d="M20 6h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-10-2h4v2h-4V4zm10 15H4v-8h16v8z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+<symbol id="i-school" viewBox="0 0 24 24"><path d="M12 3 1 9l4 2.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-5.8L21 10V16h2V9L12 3zm0 13.9c-2.8 0-5-.8-5-1.9v-3.2l5 2.7 5-2.7V15c0 1.1-2.2 1.9-5 1.9z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></symbol>
+<symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6 1.4-1.4z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6l8.5 6L6 18V6zm9.5 0H18v12h-2.5z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6l-8.5 6L18 18V6zM6 6h2.5v12H6z"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V4h-6z"/></symbol>
+<symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 5h10v2H4zm0 5h13v2H4zm0 5h7v2H4z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><path d="M19 3a3 3 0 0 0-3 3v6H8a3 3 0 0 0 0 6h1v3h2v-3H8a1 1 0 0 1 0-2h8a3 3 0 0 0 3-3V6h3V4h-3V3zM5 18a3 3 0 1 0 3 3 3 3 0 0 0-3-3z"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v2.5L6.5 11 12 5.5 17.5 11 14 14.5z"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 4l7 7-1.4 1.4L13 7.8V20h-2V7.8l-4.6 4.6L5 11l7-7z"/></symbol>
+<symbol id="i-turn-left" viewBox="0 0 24 24"><path d="M20 20h-6a6 6 0 0 1-6-6V6.8L5 9.8 3.6 8.4 10 2l6.4 6.4L15 9.8 10 6.8V14a4 4 0 0 0 4 4h6v2z"/></symbol>
+<symbol id="i-turn-right" viewBox="0 0 24 24"><path d="M4 20h6a6 6 0 0 0 6-6V6.8l3 3 1.4-1.4L14 2 7.6 8.4 9 9.8l5-3V14a4 4 0 0 1-4 4H4v2z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 3h2v18H6zM10 4h10l-3 4 3 4H10z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3 5 6.99h3V14h2V6.99h3L9 3z"/></symbol>
+<symbol id="i-devices" viewBox="0 0 24 24"><path d="M17 1H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm0 18H7V5h10v14z"/></symbol>
+</defs></svg>
+
+<div id="map"></div>
+
+<div id="topbar">
+  <div id="searchpill">
+    <svg class="ic lens"><use href="#i-search"/></svg>
+    <input id="dest" type="text" placeholder="Cerca qui" autocomplete="off">
+    <button class="iconbtn" id="micBtn" title="Cerca a voce"><svg class="ic"><use href="#i-mic"/></svg></button>
+    <button class="iconbtn" id="settingsBtn" title="Impostazioni"><svg class="ic"><use href="#i-settings"/></svg></button>
+  </div>
+  <div id="favpanel"></div>
+  <div id="results"></div>
+</div>
+
+<div id="dirpanel">
+  <div class="dirrow"><span class="dot-o"></span>
+    <div class="dt">La tua posizione<small id="originSub">Partenza</small></div>
+    <button class="iconbtn" id="swapBtn" title="Inverti"><svg class="ic"><use href="#i-swap"/></svg></button>
+  </div>
+  <div class="dirrow"><span class="pin-d"><svg class="ic"><use href="#i-pin"/></svg></span>
+    <div class="dt" id="destName">Destinazione</div>
+    <button class="iconbtn" id="closeDir" title="Chiudi indicazioni"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="modetabs">
+    <button data-mode="car"><svg class="ic"><use href="#i-car"/></svg><span class="mt" id="mt-car">Auto</span></button>
+    <button data-mode="transit"><svg class="ic"><use href="#i-transit"/></svg><span class="mt" id="mt-transit">Treno / Pullman</span></button>
+    <button data-mode="walk"><svg class="ic"><use href="#i-walk"/></svg><span class="mt" id="mt-walk">A piedi</span></button>
+    <button data-mode="bike"><svg class="ic"><use href="#i-bike"/></svg><span class="mt" id="mt-bike">Bici</span></button>
+  </div>
+  <div id="daterow">
+    <label for="departAt">Partenza</label>
+    <input type="datetime-local" id="departAt">
+    <label for="arriveBy">Arrivo entro</label>
+    <input type="datetime-local" id="arriveBy">
+  </div>
+  <div id="startrow">
+    <button class="btn primary" id="startNav"><svg class="ic"><use href="#i-nav"/></svg>Avvia la navigazione</button>
+  </div>
+</div>
+
+<div id="turnbanner">
+  <div id="turnarrow"><svg class="ic"><use href="#i-arrow-up"/></svg></div>
+  <div><div id="turntext"></div><div id="turnsub"></div></div>
+</div>
+
+<div id="sidebtns">
+  <div id="orientLabel"></div>
+  <button class="iconbtn" id="orientBtn" title="Orientamento mappa">
+    <svg class="ic needle" id="orientNeedle"><use href="#i-compass"/></svg></button>
+  <button class="iconbtn" id="layersBtn" title="Tipo di mappa"><svg class="ic"><use href="#i-layers"/></svg></button>
+  <button class="iconbtn" id="voiceBtn" title="Voce guida"><svg class="ic"><use id="voiceUse" href="#i-volume-off"/></svg></button>
+</div>
+
+<div id="sheet">
+  <div id="sheethead">
+    <div id="grab"></div>
+    <div id="headline">Quante canzoni mancano?</div>
+    <div id="subline">Cerca un luogo: la strada si divide in canzoni, ognuna col suo colore.</div>
+  </div>
+  <div id="sheetbody">
+    <div id="arrived">
+      <div class="big"><svg class="ic lg"><use href="#i-flag"/></svg>Sei arrivato</div>
+      <div id="arrivedTxt"></div>
+      <button class="btn" id="arrivedClose">Chiudi</button>
+    </div>
+
+    <div class="sec" id="placecard">
+      <h3><svg class="ic sm"><use href="#i-info"/></svg>Il luogo</h3>
+      <div class="card">
+        <img id="placeImg" alt="" style="display:none">
+        <div id="placeName"></div>
+        <div id="placeMeta"></div>
+        <div id="placeWiki"></div>
+        <div class="row" style="margin-top:13px">
+          <button class="btn" id="favToggle"><svg class="ic sm"><use href="#i-star"/></svg>Salva nei preferiti</button>
+          <button class="btn" id="longWay"><svg class="ic sm"><use href="#i-route"/></svg>Strada lunga +1 canzone</button>
+        </div>
+        <div class="favform" id="favform">
+          <label style="font-size:13.5px;color:var(--muted);font-weight:650">Nome del preferito</label>
+          <input type="text" class="field" id="favName" placeholder="Es. Casa, Scuola, Nonna">
+          <label style="font-size:13.5px;color:var(--muted);font-weight:650">Icona</label>
+          <div class="iconpick" id="favIcons"></div>
+          <div class="row">
+            <button class="btn primary" id="favSave"><svg class="ic sm"><use href="#i-check"/></svg>Salva</button>
+            <button class="btn" id="favCancel">Annulla</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec" id="directionsSec" style="display:none">
+      <h3><svg class="ic sm"><use href="#i-route"/></svg>Indicazioni</h3>
+      <div id="directions"></div>
+    </div>
+
+    <div class="sec">
+      <h3><svg class="ic sm"><use href="#i-music"/></svg>Le canzoni del viaggio</h3>
+      <div class="card"><div id="songlist"></div></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="myStreets"><svg class="ic sm"><use href="#i-layers"/></svg>Le mie strade</button>
+        <button class="btn" id="openSettings2"><svg class="ic sm"><use href="#i-settings"/></svg>Impostazioni</button>
+      </div>
+    </div>
+    <div id="status">Le indicazioni sono una stima a tempo di musica e non sostituiscono un navigatore. Non usare il telefono mentre guidi.</div>
+  </div>
+</div>
+
+<div id="navcard">
+  <div id="navEta"><b id="navEtaBig">—</b><small id="navEtaSmall"></small></div>
+  <button class="btn" id="exitNav" style="flex:none"><svg class="ic sm"><use href="#i-close"/></svg>Esci</button>
+</div>
+<div id="toast"></div>
+
+<div id="musicbar">
+  <div id="cover"><svg class="ic lg"><use href="#i-music"/></svg></div>
+  <div id="nowmeta">
+    <div id="nowTitle">Modalità prova</div>
+    <div id="nowArtist">Canzoni di esempio, finché non colleghi Spotify</div>
+    <div id="progresswrap"><div id="progress"></div></div>
+  </div>
+  <div id="controls">
+    <button id="prevBtn" title="Indietro"><svg class="ic"><use href="#i-prev"/></svg></button>
+    <button id="playBtn" title="Play / pausa"><svg class="ic"><use id="playUse" href="#i-play"/></svg></button>
+    <button id="skipBtn" title="Avanti"><svg class="ic"><use href="#i-next"/></svg></button>
+  </div>
+</div>
+
+<div class="fullscreen" id="settingsPage">
+  <div class="fshead">
+    <button class="iconbtn" data-close="settingsPage"><svg class="ic"><use href="#i-close"/></svg></button>
+    <h2>Impostazioni</h2>
+  </div>
+  <div class="fsbody">
+    <div class="sec" style="margin-top:6px">
+      <h3>Tema</h3>
+      <div class="seg" id="themeSeg">
+        <button data-v="light">Chiaro</button>
+        <button data-v="dark">Scuro</button>
+        <button data-v="song">Canzone</button>
+      </div>
+      <div style="color:var(--muted);font-size:13px;margin-top:8px;line-height:1.45">
+        Canzone: i colori seguono la copertina del brano Spotify in riproduzione.</div>
+    </div>
+    <div class="sec">
+      <h3>Tipo di mappa</h3>
+      <div class="seg" id="mapSeg">
+        <button data-v="light">Chiaro</button>
+        <button data-v="dark">Scuro</button>
+        <button data-v="3d-light">3D chiaro</button>
+        <button data-v="3d-dark">3D scuro</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Voce</h3>
+      <div class="card">
+        <div class="switchrow">
+          <div class="lab"><b>Voce guida</b>
+            <small>La musica si abbassa un po' e la voce dice svolte, fermate e canzoni.</small></div>
+          <div class="switch" id="voiceSwitch"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="voiceTest"><svg class="ic sm"><use href="#i-volume"/></svg>Prova la voce</button>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Spotify</h3>
+      <div class="card">
+        <div id="spotifyState" style="color:var(--muted);font-size:14px;line-height:1.5">
+          Non collegato. In modalità prova l'app funziona lo stesso, con canzoni di esempio.</div>
+        <div id="deviceState" style="font-size:14px;line-height:1.5;margin-top:8px"></div>
+        <input type="text" class="field" id="clientId" placeholder="Client ID della tua app Spotify">
+        <div class="row">
+          <button class="btn green" id="connectSpotify">Collega Spotify</button>
+          <button class="btn" id="disconnectSpotify">Scollega</button>
+        </div>
+        <div class="row" style="margin-top:9px">
+          <button class="btn" id="playHere"><svg class="ic sm"><use href="#i-devices"/></svg>Fai suonare su questo telefono</button>
+        </div>
+        <details>
+          <summary>Come si collega (una volta sola)</summary>
+          <p>1. Vai su <code>developer.spotify.com/dashboard</code> e apri la tua app Spotify.<br>
+          2. In <b>Settings → Redirect URIs</b> aggiungi: <code>aquattrocanzoni://callback</code> e salva.<br>
+          3. Copia il <b>Client ID</b>, incollalo qui sopra e tocca <b>Collega Spotify</b>.</p>
+          <p>SongRoute comanda Spotify: l'audio esce dall'app Spotify sul telefono o su un altro dispositivo. Se non si sente niente, apri Spotify, premi play una volta, poi torna qui: SongRoute prende il controllo. Play e salta richiedono Premium.</p>
+        </details>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Notifiche</h3>
+      <div class="card">
+        <div class="switchrow">
+          <div class="lab"><b>Notifica live</b>
+            <small>Indicazioni e canzone nella notifica, nei controlli multimediali e nella Now Bar Samsung, con play/pausa e avanti.</small></div>
+          <div class="switch" id="notifSwitch"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="notifPerm">Consenti le notifiche</button>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Preferiti salvati</h3>
+      <div class="card" id="favManage"></div>
+    </div>
+    <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
+      SongRoute 0.5.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+  </div>
+</div>
+
+<div class="fullscreen" id="nowplaying">
+  <div id="npbg"></div>
+  <div id="npcontent">
+    <div style="display:flex;align-items:center">
+      <button class="iconbtn" data-close="nowplaying" style="color:#fff">
+        <svg class="ic lg"><use href="#i-chev-down"/></svg></button>
+      <div style="flex:1;text-align:center;font-size:13px;font-weight:700;letter-spacing:.08em;opacity:.85">IN RIPRODUZIONE</div>
+      <span style="width:42px"></span>
+    </div>
+    <div id="npcover"><svg class="ic" style="width:72px;height:72px"><use href="#i-music"/></svg></div>
+    <div id="nptitle">Modalità prova</div>
+    <div id="npartist">Canzoni di esempio</div>
+    <div id="npprog">
+      <div id="npbar"><div id="npfill"></div></div>
+      <div id="nptimes"><span id="npelapsed">0:00</span><span id="npduration">0:00</span></div>
+    </div>
+    <div id="npcontrols">
+      <button id="npPrev"><svg class="ic"><use href="#i-prev"/></svg></button>
+      <button id="npplay"><svg class="ic"><use id="npPlayUse" href="#i-play"/></svg></button>
+      <button id="npNext"><svg class="ic"><use href="#i-next"/></svg></button>
+    </div>
+    <div id="npactions">
+      <button id="lyricsBtn"><svg class="ic sm"><use href="#i-lyrics"/></svg>Testi</button>
+      <button id="npDeviceBtn"><svg class="ic sm"><use href="#i-devices"/></svg>Dispositivo</button>
+    </div>
+    <div id="lyrics"></div>
+    <div id="npdevice"></div>
+  </div>
+</div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const icon=(n,cls)=>'<svg class="ic '+(cls||"")+'"><use href="#i-'+n+'"/></svg>';
+const COLORS=["#1db954","#ff375f","#ff9f0a","#0a84ff","#bf5af2","#ff453a","#64d2ff","#ffd60a","#ff6482","#30d158","#5e5ce6","#ff8fab"];
+const DEMO_SONGS=[
+ {title:"Canzone di prova 1",artist:"Modalità prova",duration:214,color:"#1db954"},
+ {title:"Canzone di prova 2",artist:"Modalità prova",duration:187,color:"#ff375f"},
+ {title:"Canzone di prova 3",artist:"Modalità prova",duration:243,color:"#ff9f0a"},
+ {title:"Canzone di prova 4",artist:"Modalità prova",duration:198,color:"#0a84ff"},
+ {title:"Canzone di prova 5",artist:"Modalità prova",duration:226,color:"#bf5af2"},
+ {title:"Canzone di prova 6",artist:"Modalità prova",duration:175,color:"#ff453a"},
+ {title:"Canzone di prova 7",artist:"Modalità prova",duration:232,color:"#64d2ff"},
+ {title:"Canzone di prova 8",artist:"Modalità prova",duration:205,color:"#ffd60a"}
+];
+const FAV_ICONS=["home","work","school","star","heart","pin"];
+let map,meMarker=null,destMarker=null;
+let myPos=null,destination=null,route=null,travelMode="car",navigating=false;
+let songs=DEMO_SONGS.slice();
+let nowIndex=0,nowProgressMs=0,progressAt=Date.now(),nowPlaying=false,spotifyMode=false;
+let simulating=false,simTimer=null,simElapsed=0,spokenSteps=new Set();
+let streetsOn=false,lastStreetSave=0,styleReady=false;
+let orientMode=localStorage.getItem("aqc_orient")||"follow",heading=null;
+let lyricsData=null,lyricsForId=null,lyricsOn=false;
+let settings={
+  theme:localStorage.getItem("aqc_theme")||"light",
+  mapType:localStorage.getItem("aqc_maptype")||"3d-light",
+  voice:localStorage.getItem("aqc_voice")==="1"
+};
+function fmtMin(s){const m=Math.round(s/60);return m<1?"meno di 1 min":m+" min";}
+function fmtKm(m){return m<1000?Math.round(m)+" m":(m/1000).toFixed(1).replace(".",",")+" km";}
+function fmtClock(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+function fmtTime(iso){try{return new Date(iso).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});}catch(e){return"";}}
+function setStatus(t){$("status").textContent=t;}
+let toastTimer=null;
+function toast(t){
+  const el=$("toast");el.textContent=t;el.style.display="block";
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display="none",5200);
+}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function distM(a,b){const R=6371000,dLat=(b[0]-a[0])*Math.PI/180,dLon=(b[1]-a[1])*Math.PI/180;
+  const h=Math.sin(dLat/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));}
+function segmentColor(i){
+  if(i===0&&songs[0]&&songs[0].color)return songs[0].color;
+  return COLORS[i%COLORS.length];
+}
+function currentProgressMs(){
+  let p=nowProgressMs;
+  if(nowPlaying)p+=Date.now()-progressAt;
+  const s=songs[nowIndex%songs.length];
+  return s?Math.min(p,s.duration*1000):p;
+}
+
+/* ---------- mappa ---------- */
+const MAP_STYLES={
+  "light":"https://tiles.openfreemap.org/styles/liberty",
+  "dark":"https://tiles.openfreemap.org/styles/dark",
+  "3d-light":"https://tiles.openfreemap.org/styles/liberty",
+  "3d-dark":"https://tiles.openfreemap.org/styles/dark"
+};
+map=new maplibregl.Map({
+  container:"map",style:MAP_STYLES[settings.mapType],
+  center:[7.6869,45.0703],zoom:13,pitch:settings.mapType.startsWith("3d")?52:0,
+  attributionControl:{compact:true}
+});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-left");
+map.on("style.load",()=>{
+  styleReady=true;applyBuildings3D();
+  if(route)renderRoute();
+  if(streetsOn)drawStreets();
+});
+function applyBuildings3D(){
+  const is3d=settings.mapType.startsWith("3d");
+  try{
+    if(map.getLayer("building-3d")){
+      map.setLayoutProperty("building-3d","visibility",is3d?"visible":"none");
+    }else if(is3d&&map.getSource("openmaptiles")){
+      const dark=settings.mapType==="3d-dark";
+      map.addLayer({id:"building-3d",type:"fill-extrusion",source:"openmaptiles",
+        "source-layer":"building",minzoom:14,filter:["!=",["get","hide_3d"],true],
+        paint:{"fill-extrusion-color":dark?"#3a3a3c":"#e8e0d0",
+          "fill-extrusion-height":["coalesce",["get","render_height"],8],
+          "fill-extrusion-base":["coalesce",["get","render_min_height"],0],
+          "fill-extrusion-opacity":0.92}});
+    }
+  }catch(e){}
+  map.easeTo({pitch:is3d?52:0,duration:700});
+}
+function setMapType(v){
+  settings.mapType=v;localStorage.setItem("aqc_maptype",v);
+  document.querySelectorAll("#mapSeg button").forEach(b=>b.classList.toggle("sel",b.dataset.v===v));
+  styleReady=false;map.setStyle(MAP_STYLES[v]);
+  setTimeout(()=>{if(styleReady)applyBuildings3D();},350);
+}
+document.querySelectorAll("#mapSeg button").forEach(b=>b.onclick=()=>setMapType(b.dataset.v));
+$("layersBtn").onclick=()=>{
+  const order=["light","dark","3d-light","3d-dark"];
+  const next=order[(order.indexOf(settings.mapType)+1)%order.length];
+  setMapType(next);
+  toast("Mappa: "+({light:"chiara",dark:"scura","3d-light":"3D chiara con palazzi","3d-dark":"3D scura con palazzi"})[next]);
+};
+
+/* ---------- orientamento: segue il cursore o resta fermo ---------- */
+const ORIENTS=[
+  {id:"follow",label:"Segue la direzione"},
+  {id:"north",label:"Nord in alto",bearing:0},
+  {id:"east",label:"Est in alto",bearing:90},
+  {id:"south",label:"Sud in alto",bearing:180},
+  {id:"west",label:"Ovest in alto",bearing:270}
+];
+function applyOrient(showLabel){
+  const o=ORIENTS.find(x=>x.id===orientMode)||ORIENTS[0];
+  localStorage.setItem("aqc_orient",orientMode);
+  $("orientBtn").classList.toggle("on",orientMode==="follow");
+  if(o.bearing!==undefined)map.easeTo({bearing:o.bearing,duration:600});
+  else if(heading!==null)map.easeTo({bearing:heading,duration:600});
+  if(showLabel){
+    const l=$("orientLabel");l.textContent=o.label;l.style.display="block";
+    setTimeout(()=>l.style.display="none",2200);
+  }
+  positionSideBtns();
+}
+$("orientBtn").onclick=()=>{
+  const i=ORIENTS.findIndex(x=>x.id===orientMode);
+  orientMode=ORIENTS[(i+1)%ORIENTS.length].id;
+  applyOrient(true);
+};
+let lastHeadingApply=0;
+function onHeading(h){
+  if(h===null||h===undefined||isNaN(h))return;
+  heading=h;
+  $("orientNeedle").style.transform="rotate("+(-h)+"deg)";
+  if(orientMode==="follow"&&Date.now()-lastHeadingApply>1200){
+    lastHeadingApply=Date.now();
+    map.easeTo({bearing:h,duration:800});
+  }
+}
+window.addEventListener("deviceorientationabsolute",e=>{
+  if(e.alpha!==null)onHeading((360-e.alpha)%360);
+});
+window.addEventListener("deviceorientation",e=>{
+  if(e.webkitCompassHeading!==undefined)onHeading(e.webkitCompassHeading);
+});
+
+/* ---------- temi ---------- */
+function setTheme(v){
+  settings.theme=v;localStorage.setItem("aqc_theme",v);
+  document.body.dataset.theme=v;
+  document.querySelectorAll("#themeSeg button").forEach(b=>b.classList.toggle("sel",b.dataset.v===v));
+  if(v==="song")applySongTheme();
+}
+document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>setTheme(b.dataset.v));
+function hexToRgb(h){h=h.replace("#","");if(h.length===3)h=h.split("").map(c=>c+c).join("");
+  return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function shade(hex,f){const[r,g,b]=hexToRgb(hex);
+  const m=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));
+  return"rgb("+m(r)+","+m(g)+","+m(b)+")";}
+function applySongTheme(){
+  const s=songs[nowIndex%songs.length];
+  const color=(s&&s.color)||"#1db954";
+  const[r,g,b]=hexToRgb(color);
+  const lum=(0.299*r+0.587*g+0.114*b)/255;
+  const root=document.documentElement.style;
+  root.setProperty("--song",color);
+  if(lum>0.62){
+    root.setProperty("--song-sheet",shade(color,0.93));
+    root.setProperty("--song-sheet2",shade(color,0.85));
+    root.setProperty("--song-pill",shade(color,0.95));
+    root.setProperty("--song-text","#17171a");root.setProperty("--song-muted","#55555c");
+  }else{
+    root.setProperty("--song-sheet",shade(color,-0.87));
+    root.setProperty("--song-sheet2",shade(color,-0.76));
+    root.setProperty("--song-pill",shade(color,-0.85));
+    root.setProperty("--song-text","#f7f7fa");root.setProperty("--song-muted","#d4d4da");
+  }
+}
+function extractCoverColor(url,song){
+  if(!url)return;
+  const img=new Image();img.crossOrigin="anonymous";
+  img.onload=()=>{
+    try{
+      const c=document.createElement("canvas");c.width=c.height=24;
+      const ctx=c.getContext("2d");ctx.drawImage(img,0,0,24,24);
+      const d=ctx.getImageData(0,0,24,24).data;
+      let best=null,bestScore=-1;
+      for(let i=0;i<d.length;i+=4){
+        const r=d[i],g=d[i+1],b=d[i+2];
+        const score=(Math.max(r,g,b)-Math.min(r,g,b))*1.6+Math.max(r,g,b)*0.35;
+        if(score>bestScore){bestScore=score;best=[r,g,b];}
+      }
+      if(best){
+        song.color="#"+best.map(v=>v.toString(16).padStart(2,"0")).join("");
+        document.documentElement.style.setProperty("--song",song.color);
+        if(settings.theme==="song")applySongTheme();
+        if(route)renderRoute();
+      }
+    }catch(e){}
+  };
+  img.src=url;
+}
+
+/* ---------- tendina: si tira su tutta, poi scorre ---------- */
+const sheet=$("sheet");
+let sheetState=0; // 0 chiusa, 1 metà, 2 tutta
+function sheetHeight(state){
+  const vh=window.innerHeight;
+  if(state===0)return 150;
+  if(state===1)return Math.round(vh*0.52);
+  return vh-178; // tutta su, sotto la ricerca; dentro scorre
+}
+function expandSheet(state){
+  sheetState=state;
+  sheet.style.height=sheetHeight(state)+"px";
+  positionSideBtns();
+}
+(function(){
+  let startY=0,startH=0,dragging=false,moved=false;
+  const head=$("sheethead");
+  head.addEventListener("pointerdown",e=>{
+    dragging=true;moved=false;startY=e.clientY;startH=sheet.offsetHeight;
+    sheet.classList.add("dragging");head.setPointerCapture(e.pointerId);
+  });
+  head.addEventListener("pointermove",e=>{
+    if(!dragging)return;
+    if(Math.abs(e.clientY-startY)>6)moved=true;
+    const h=Math.max(120,Math.min(sheetHeight(2),startH+(startY-e.clientY)));
+    sheet.style.height=h+"px";
+  });
+  head.addEventListener("pointerup",()=>{
+    dragging=false;sheet.classList.remove("dragging");
+    const h=sheet.offsetHeight;
+    const snaps=[0,1,2].map(sheetHeight);
+    let best=0;
+    snaps.forEach((s,i)=>{if(Math.abs(s-h)<Math.abs(snaps[best]-h))best=i;});
+    expandSheet(best);
+  });
+  head.addEventListener("click",()=>{if(!moved&&sheetState===0)expandSheet(1);});
+})();
+function positionSideBtns(){
+  const dp=$("dirpanel");
+  const top=dp.style.display==="block"?(86+dp.offsetHeight+12):150;
+  $("sidebtns").style.top="calc(env(safe-area-inset-top,0px) + "+top+"px)";
+  $("turnbanner").style.top="calc(env(safe-area-inset-top,0px) + "+(top+56)+"px)";
+}
+
+/* ---------- schermate intere ---------- */
+function openPage(id){$(id).classList.add("open");}
+function closePage(id){$(id).classList.remove("open");}
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closePage(b.dataset.close));
+$("settingsBtn").onclick=()=>{renderFavManage();refreshDevices();openPage("settingsPage");};
+$("openSettings2").onclick=()=>$("settingsBtn").click();
+
+/* ---------- voce guida ---------- */
+function speak(text,force){
+  if(!force&&!settings.voice)return;
+  if(window.Android&&Android.speak){Android.speak(text);return;}
+  if(window.speechSynthesis){
+    const u=new SpeechSynthesisUtterance(text);u.lang="it-IT";
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }
+}
+function setVoice(on){
+  settings.voice=on;localStorage.setItem("aqc_voice",on?"1":"0");
+  $("voiceSwitch").classList.toggle("on",on);
+  $("voiceBtn").classList.toggle("on",on);
+  $("voiceUse").setAttribute("href",on?"#i-volume":"#i-volume-off");
+  if(!on&&window.Android&&Android.stopSpeaking)Android.stopSpeaking();
+}
+$("voiceSwitch").onclick=()=>{
+  setVoice(!settings.voice);
+  if(settings.voice)speak("Voce guida attiva. La musica si abbassa quando parlo.",true);
+};
+$("voiceBtn").onclick=()=>$("voiceSwitch").click();
+$("voiceTest").onclick=()=>{
+  const s=songs[nowIndex%songs.length];
+  speak("Casa è a quattro canzoni. Gira a sinistra circa al ritornello di "+(s?s.title:"questa canzone")+".",true);
+};
+$("micBtn").onclick=()=>{
+  if(window.Android&&Android.startVoiceSearch){Android.startVoiceSearch();return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){const r=new SR();r.lang="it-IT";
+    r.onresult=e=>window.onVoiceSearch(e.results[0][0].transcript);r.start();}
+  else toast("Dettatura non disponibile qui: scrivi la destinazione.");
+};
+window.onVoiceSearch=function(text){
+  if(!text)return;
+  $("dest").value=text;searchPlaces(text);
+};
+
+/* ---------- posizione ---------- */
+function setMyPos(lat,lon,center){
+  myPos={lat,lon};
+  if(!meMarker){
+    const el=document.createElement("div");el.className="me-dot";
+    meMarker=new maplibregl.Marker({element:el}).setLngLat([lon,lat]).addTo(map);
+  }else meMarker.setLngLat([lon,lat]);
+  if(center)map.easeTo({center:[lon,lat],zoom:Math.max(map.getZoom(),15.5),
+    pitch:settings.mapType.startsWith("3d")?52:0,duration:800});
+  if(navigating&&!simulating){
+    map.easeTo({center:[lon,lat],duration:900});
+    updateNavCard();
+  }
+  rememberStreet();checkArrival();checkVoiceManeuver();
+}
+function locate(center){
+  if(!navigator.geolocation){toast("Posizione non disponibile su questo telefono.");return;}
+  navigator.geolocation.getCurrentPosition(
+    p=>setMyPos(p.coords.latitude,p.coords.longitude,center),
+    ()=>toast("Non riesco a leggere la posizione: controlla il permesso di localizzazione dell'app."),
+    {enableHighAccuracy:true,timeout:12000});
+}
+if(navigator.geolocation){
+  navigator.geolocation.watchPosition(p=>{
+    if(p.coords.heading!==null&&p.coords.heading!==undefined)onHeading(p.coords.heading);
+    if(!simulating)setMyPos(p.coords.latitude,p.coords.longitude,false);
+  },()=>{},{enableHighAccuracy:true,maximumAge:5000});
+}
+locate(true);
+
+/* ---------- preferiti e recenti ---------- */
+function loadJSON(k,def){try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(def));}catch(e){return def;}}
+function favorites(){return loadJSON("aqc_favorites",[]);}
+function saveFavorites(f){localStorage.setItem("aqc_favorites",JSON.stringify(f));}
+function recents(){return loadJSON("aqc_recents",[]);}
+function addRecent(d){
+  let r=recents().filter(x=>Math.abs(x.lat-d.lat)>1e-5||Math.abs(x.lon-d.lon)>1e-5);
+  r.unshift({name:d.name,lat:d.lat,lon:d.lon,brief:d.brief||""});
+  localStorage.setItem("aqc_recents",JSON.stringify(r.slice(0,8)));
+}
+(function migrateHome(){
+  const h=localStorage.getItem("aqc_home");
+  if(h&&!favorites().length){
+    try{const d=JSON.parse(h);
+      saveFavorites([{name:"Casa",icon:"home",lat:d.lat,lon:d.lon,brief:d.name}]);
+    }catch(e){}
+  }
+})();
+function renderFavPanel(){
+  const panel=$("favpanel");
+  const favs=favorites(),rec=recents();
+  let html='<div id="favchips">';
+  favs.forEach((f,i)=>{
+    html+='<button class="chip" data-fav="'+i+'">'+icon(f.icon||"pin","sm")+esc(f.name)+'</button>';
+  });
+  html+='<button class="chip" id="chipAdd">'+icon("plus","sm")+'Salva luogo</button></div>';
+  if(favs.length){
+    html+='<div class="paneltitle">Preferiti</div>';
+    favs.forEach((f,i)=>{
+      html+='<div class="listrow" data-fav="'+i+'"><span class="ric">'+icon(f.icon||"pin")+'</span>'+
+        '<span class="rt"><b>'+esc(f.name)+'</b><small>'+esc(f.brief||"")+'</small></span></div>';
+    });
+  }
+  if(rec.length){
+    html+='<div class="paneltitle">Recenti</div>';
+    rec.forEach((r,i)=>{
+      html+='<div class="listrow" data-rec="'+i+'"><span class="ric">'+icon("clock")+'</span>'+
+        '<span class="rt"><b>'+esc(r.name)+'</b><small>'+esc(r.brief||"")+'</small></span></div>';
+    });
+  }
+  if(!favs.length&&!rec.length){
+    html+='<div style="padding:4px 16px 16px;color:var(--muted);font-size:14px;line-height:1.5">'+
+      'Cerca un luogo e salvalo nei preferiti con nome e icona: lo ritrovi qui, come su Google Maps.</div>';
+  }
+  panel.innerHTML=html;
+  panel.querySelectorAll("[data-fav]").forEach(el=>el.onclick=()=>{
+    const f=favorites()[parseInt(el.dataset.fav)];
+    panel.style.display="none";$("dest").value=f.name;
+    setDestination(f.lat,f.lon,f.name,f.brief);
+  });
+  panel.querySelectorAll("[data-rec]").forEach(el=>el.onclick=()=>{
+    const r=recents()[parseInt(el.dataset.rec)];
+    panel.style.display="none";$("dest").value=r.name;
+    setDestination(r.lat,r.lon,r.name,r.brief);
+  });
+  const add=$("chipAdd");
+  if(add)add.onclick=()=>{
+    panel.style.display="none";
+    if(destination){openFavForm();}
+    else toast("Prima cerca il luogo da salvare, poi tocca Salva nei preferiti.");
+  };
+}
+$("dest").addEventListener("focus",()=>{
+  if(!$("dest").value.trim()){renderFavPanel();$("favpanel").style.display="block";}
+});
+document.addEventListener("click",e=>{
+  if(!$("topbar").contains(e.target)){
+    $("favpanel").style.display="none";$("results").style.display="none";
+  }
+});
+function renderFavManage(){
+  const box=$("favManage");const favs=favorites();
+  if(!favs.length){box.innerHTML='<div style="color:var(--muted);font-size:14px">Nessun preferito ancora. Cerca un luogo e salvalo dalla sua scheda.</div>';return;}
+  box.innerHTML=favs.map((f,i)=>
+    '<div class="listrow" style="padding-left:2px;padding-right:2px"><span class="ric">'+icon(f.icon||"pin")+'</span>'+
+    '<span class="rt"><b>'+esc(f.name)+'</b><small>'+esc(f.brief||"")+'</small></span>'+
+    '<button class="iconbtn" data-delfav="'+i+'" title="Elimina">'+icon("trash","sm")+'</button></div>').join("");
+  box.querySelectorAll("[data-delfav]").forEach(b=>b.onclick=()=>{
+    const f=favorites();f.splice(parseInt(b.dataset.delfav),1);saveFavorites(f);renderFavManage();
+  });
+}
+
+/* ---------- ricerca e info luogo ---------- */
+let searchTimer=null;
+$("dest").addEventListener("input",()=>{
+  clearTimeout(searchTimer);
+  const q=$("dest").value.trim();
+  if(q.length<3){$("results").style.display="none";
+    if(!q){renderFavPanel();$("favpanel").style.display="block";}
+    return;}
+  $("favpanel").style.display="none";
+  searchTimer=setTimeout(()=>searchPlaces(q),450);
+});
+async function searchPlaces(q){
+  try{
+    const near=myPos?("&viewbox="+(myPos.lon-0.6)+","+(myPos.lat+0.4)+","+(myPos.lon+0.6)+","+(myPos.lat-0.4)):"";
+    const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=it&accept-language=it&addressdetails=1&extratags=1"+near+"&q="+encodeURIComponent(q));
+    const data=await r.json();
+    const box=$("results");box.innerHTML="";
+    if(!data.length){box.style.display="none";toast("Nessun luogo trovato per “"+q+"”.");return;}
+    data.forEach(p=>{
+      const parts=p.display_name.split(",");
+      const d=document.createElement("div");
+      d.className="listrow";
+      d.innerHTML='<span class="ric">'+icon("pin")+'</span><span class="rt"><b>'+esc(parts[0])+
+        '</b><small>'+esc(parts.slice(1).join(",").trim())+'</small></span>';
+      d.onclick=()=>{box.style.display="none";$("dest").value=parts[0];
+        setDestination(parseFloat(p.lat),parseFloat(p.lon),parts[0],
+          parts.slice(1,4).join(",").trim(),p);};
+      box.appendChild(d);
+    });
+    box.style.display="block";
+  }catch(e){toast("Ricerca non riuscita: controlla la connessione.");}
+}
+$("dest").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){const q=$("dest").value.trim();if(q)searchPlaces(q);}
+});
+function setDestination(lat,lon,name,brief,osm){
+  destination={lat,lon,name:name||"Destinazione",brief:brief||"",osm:osm||null};
+  addRecent(destination);
+  if(destMarker)destMarker.remove();
+  const el=document.createElement("div");el.className="dest-pin";el.innerHTML=icon("pin");
+  destMarker=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([lon,lat]).addTo(map);
+  $("destName").innerHTML=esc(destination.name)+
+    (destination.brief?'<small>'+esc(destination.brief)+'</small>':"");
+  $("dirpanel").style.display="block";
+  $("arrived").style.display="none";
+  expandSheet(0);
+  positionSideBtns();
+  showPlaceInfo();
+  planRoute();
+}
+async function showPlaceInfo(){
+  const card=$("placecard");
+  card.style.display="block";
+  $("placeName").textContent=destination.name;
+  $("placeMeta").textContent=destination.brief||"";
+  $("placeWiki").textContent="";
+  $("placeImg").style.display="none";
+  const osm=destination.osm;
+  if(osm&&osm.extratags){
+    const ex=osm.extratags;const bits=[];
+    if(ex.opening_hours)bits.push("Orari: "+ex.opening_hours);
+    if(ex.phone||ex["contact:phone"])bits.push(ex.phone||ex["contact:phone"]);
+    if(ex.website||ex["contact:website"])bits.push(ex.website||ex["contact:website"]);
+    if(bits.length)$("placeMeta").textContent=(destination.brief?destination.brief+" · ":"")+bits.join(" · ");
+  }
+  try{ // scheda del luogo da Wikipedia, se esiste vicino
+    const g=await (await fetch("https://it.wikipedia.org/w/api.php?action=query&list=geosearch"+
+      "&gscoord="+destination.lat+"|"+destination.lon+"&gsradius=600&gslimit=1&format=json&origin=*")).json();
+    const hit=g.query&&g.query.geosearch&&g.query.geosearch[0];
+    if(!hit)return;
+    const s=await (await fetch("https://it.wikipedia.org/api/rest_v1/page/summary/"+
+      encodeURIComponent(hit.title))).json();
+    if(s.extract)$("placeWiki").textContent=s.extract;
+    if(s.thumbnail&&s.thumbnail.source){
+      const img=$("placeImg");img.src=s.thumbnail.source;img.style.display="block";
+    }
+  }catch(e){}
+}
+/* salva preferito con nome e icona */
+let favIconSel="star";
+function openFavForm(){
+  if(!destination){toast("Prima cerca il luogo da salvare.");return;}
+  expandSheet(1);
+  $("favform").style.display="block";
+  $("favName").value=destination.name;
+  const box=$("favIcons");
+  box.innerHTML=FAV_ICONS.map(n=>
+    '<button data-icon="'+n+'" class="'+(n===favIconSel?"sel":"")+'">'+icon(n)+'</button>').join("");
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    favIconSel=b.dataset.icon;
+    box.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));
+  });
+  $("placecard").scrollIntoView({behavior:"smooth"});
+}
+$("favToggle").onclick=openFavForm;
+$("favCancel").onclick=()=>{$("favform").style.display="none";};
+$("favSave").onclick=()=>{
+  const name=$("favName").value.trim()||destination.name;
+  const favs=favorites().filter(f=>Math.abs(f.lat-destination.lat)>1e-5||Math.abs(f.lon-destination.lon)>1e-5);
+  favs.unshift({name,icon:favIconSel,lat:destination.lat,lon:destination.lon,brief:destination.brief});
+  saveFavorites(favs);
+  $("favform").style.display="none";
+  toast("Preferito salvato: "+name+". Lo trovi toccando la barra di ricerca.");
+};
+
+/* ---------- percorsi: auto, treno/pullman, a piedi, bici ---------- */
+document.querySelectorAll("#modetabs button").forEach(b=>{
+  b.classList.toggle("sel",b.dataset.mode===travelMode);
+  b.onclick=()=>{travelMode=b.dataset.mode;
+    document.querySelectorAll("#modetabs button").forEach(x=>x.classList.toggle("sel",x===b));
+    if(destination)planRoute();};
+});
+$("closeDir").onclick=()=>{
+  $("dirpanel").style.display="none";positionSideBtns();
+};
+$("swapBtn").onclick=()=>toast("La partenza resta la tua posizione: SongRoute parte da dove sei.");
+$("departAt").onchange=()=>{if(destination)planRoute();};
+$("arriveBy").onchange=()=>{if(destination)planRoute();};
+function decodePolyline(str,precision){
+  const coords=[];let i=0,lat=0,lon=0;const factor=Math.pow(10,precision||7);
+  while(i<str.length){
+    for(let which=0;which<2;which++){
+      let shift=0,result=0,b;
+      do{b=str.charCodeAt(i++)-63;result|=(b&0x1f)<<shift;shift+=5;}while(b>=0x20);
+      const delta=(result&1)?~(result>>1):(result>>1);
+      if(which===0)lat+=delta;else lon+=delta;
+    }
+    coords.push([lat/factor,lon/factor]);
+  }
+  return coords;
+}
+async function fetchOsrm(points,profile,alternatives){
+  const coord=points.map(p=>p.lon+","+p.lat).join(";");
+  const url="https://router.project-osrm.org/route/v1/"+profile+"/"+coord+
+    "?overview=full&geometries=geojson&steps=true&annotations=duration"+(alternatives?"&alternatives=2":"");
+  const r=await fetch(url);const data=await r.json();
+  if(data.code!=="Ok"||!data.routes||!data.routes.length)throw new Error("no route");
+  return data.routes.map(rt=>{
+    const coords=rt.geometry.coordinates.map(c=>[c[1],c[0]]);
+    let segDur=[];
+    (rt.legs||[]).forEach(leg=>{
+      const ann=(leg.annotation&&leg.annotation.duration)||[];
+      segDur=segDur.concat(ann);
+    });
+    if(segDur.length===coords.length-1){
+      const sum=segDur.reduce((a,b)=>a+b,0);
+      if(sum>0)segDur=segDur.map(d=>d*rt.duration/sum);
+    }
+    if(segDur.length!==coords.length-1){
+      const lens=[];let tot=0;
+      for(let i=0;i<coords.length-1;i++){const d=distM(coords[i],coords[i+1]);lens.push(d);tot+=d;}
+      segDur=lens.map(d=>tot?rt.duration*d/tot:0);
+    }
+    const steps=[];let t=0;
+    (rt.legs||[]).forEach(leg=>{(leg.steps||[]).forEach(st=>{
+      steps.push({t,txt:maneuverText(st),arrow:maneuverArrow(st),
+        dist:st.distance||0,dur:st.duration||0});
+      t+=st.duration||0;
+    });});
+    return finishRoute({coords,segDur,
+      segWalk:segDur.map(()=>profile==="foot"),
+      duration:rt.duration,distance:rt.distance,steps,legs:null,mode:travelMode});
+  });
+}
+async function fetchTransit(){
+  const depart=$("departAt").value,arrive=$("arriveBy").value;
+  let time,arriveBy=false;
+  if(arrive){time=new Date(arrive);arriveBy=true;}
+  else if(depart)time=new Date(depart);
+  else time=new Date();
+  const url="https://api.transitous.org/api/v1/plan"+
+    "?fromPlace="+myPos.lat+","+myPos.lon+
+    "&toPlace="+destination.lat+","+destination.lon+
+    "&time="+encodeURIComponent(time.toISOString())+
+    "&arriveBy="+arriveBy+"&numItineraries=3";
+  const r=await fetch(url,{headers:{"User-Agent":"SongRoute/0.3"}});
+  const data=await r.json();
+  if(!data.itineraries||!data.itineraries.length)throw new Error("no transit");
+  const it=data.itineraries[0];
+  const coords=[],segDur=[],segWalk=[],legs=[];
+  let totalDur=0,totalDist=0;
+  it.legs.forEach(leg=>{
+    const pts=decodePolyline(leg.legGeometry.points,leg.legGeometry.precision);
+    const dur=leg.duration||Math.max(0,(new Date(leg.endTime)-new Date(leg.startTime))/1000);
+    const lens=[];let tot=0;
+    for(let i=0;i<pts.length-1;i++){const d=distM(pts[i],pts[i+1]);lens.push(d);tot+=d;}
+    const startIdx=coords.length?coords.length-1:0;
+    pts.forEach((p,i)=>{if(i===0&&coords.length)return;coords.push(p);});
+    lens.forEach(d=>{
+      segDur.push(tot?dur*d/tot:0);
+      segWalk.push(leg.mode==="WALK");
+    });
+    totalDur+=dur;totalDist+=tot;
+    legs.push({...leg,_dur:dur,_dist:tot,_startT:totalDur-dur});
+  });
+  const steps=[];
+  legs.forEach(leg=>{
+    if(leg.mode==="WALK"){
+      steps.push({t:leg._startT,arrow:"walk",
+        txt:"Cammina fino a "+cleanStop(leg.to.name),dur:leg._dur,dist:leg._dist});
+    }else{
+      steps.push({t:leg._startT,arrow:"transit",
+        txt:"Prendi "+modeName(leg.mode)+" "+(leg.routeShortName||"")+
+          " e scendi a "+cleanStop(leg.to.name),dur:leg._dur,dist:leg._dist});
+    }
+  });
+  return finishRoute({coords,segDur,segWalk,duration:totalDur,distance:totalDist,
+    steps,legs,mode:"transit",
+    startTime:it.startTime,endTime:it.endTime});
+}
+function cleanStop(n){return String(n||"").replace(/^Fermata \d+ - /,"");}
+function modeName(m){
+  return {BUS:"il pullman",TRAM:"il tram",SUBWAY:"la metro",RAIL:"il treno",
+    REGIONAL_RAIL:"il treno",LONG_DISTANCE:"il treno",FERRY:"il traghetto",
+    WALK:"a piedi"}[m]||"il mezzo";
+}
+function finishRoute(rt){
+  rt.cumDur=[0];
+  rt.segDur.forEach(d=>rt.cumDur.push(rt.cumDur[rt.cumDur.length-1]+d));
+  return rt;
+}
+function maneuverArrow(st){
+  const mod=(st.maneuver&&st.maneuver.modifier)||"";
+  if(mod.includes("left"))return "turn-left";
+  if(mod.includes("right"))return "turn-right";
+  return "arrow-up";
+}
+function maneuverText(st){
+  const m=st.maneuver||{};const type=m.type||"";const mod=m.modifier||"";
+  const dir={"left":"a sinistra","right":"a destra","slight left":"leggermente a sinistra","slight right":"leggermente a destra","sharp left":"forte a sinistra","sharp right":"forte a destra","straight":"dritto","uturn":"inversione a U"}[mod]||"";
+  if(type==="depart")return "Parti"+(st.name?" su "+st.name:"");
+  if(type==="new name"||type==="continue")return "Continua"+(st.name?" su "+st.name:" dritto");
+  if(type==="arrive")return "Arrivi a destinazione";
+  if(type==="roundabout"||type==="rotary")return "Prendi la rotonda"+(m.exit?", uscita "+m.exit:"");
+  if(type==="merge")return "Immettiti"+(st.name?" su "+st.name:"");
+  if(type==="fork")return "Al bivio tieni "+(dir||"la direzione");
+  if(type==="end of road")return "A fine strada gira "+dir;
+  return ("Gira "+dir).trim()+(st.name?" su "+st.name:"");
+}
+async function planRoute(){
+  if(!destination)return;
+  if(!myPos){toast("Aspetto la tua posizione: dai il permesso di localizzazione.");locate(true);return;}
+  setStatus("Calcolo il percorso e lo divido in canzoni…");
+  try{
+    if(travelMode==="transit"){
+      route=await fetchTransit();window._altRoutes=[route];
+    }else{
+      const profile={car:"driving",walk:"foot",bike:"bike"}[travelMode];
+      const routes=await fetchOsrm([myPos,destination],profile,travelMode==="car");
+      route=routes[0];window._altRoutes=routes;
+    }
+    spokenSteps=new Set();
+    renderRoute();fitRoute();renderDirections();
+    const n=songSegments().length;
+    $("mt-"+travelMode).textContent=fmtMin(route.duration);
+    setStatus("Percorso pronto: "+fmtKm(route.distance)+", circa "+fmtMin(route.duration)+
+      (travelMode==="transit"&&route.endTime?", arrivo alle "+fmtTime(route.endTime):"")+".");
+    speak(destination.name+" è a "+n+(n===1?" canzone":" canzoni")+". Circa "+fmtMin(route.duration)+".");
+  }catch(e){
+    route=null;
+    toast(travelMode==="transit"
+      ?"Nessun treno o pullman trovato per questo orario: prova a cambiare data o ora."
+      :"Percorso non trovato: controlla la connessione o prova un altro mezzo.");
+    setStatus("Percorso non trovato per questo mezzo/orario.");
+  }
+}
+function fitRoute(){
+  if(!route)return;
+  const b=new maplibregl.LngLatBounds();
+  route.coords.forEach(c=>b.extend([c[1],c[0]]));
+  map.fitBounds(b,{padding:{top:320,bottom:260,left:46,right:46},maxZoom:15.2,
+    pitch:settings.mapType.startsWith("3d")?42:0,duration:900});
+}
+$("startNav").onclick=()=>{
+  if(!route){toast("Prima cerca una destinazione e aspetta il percorso.");return;}
+  navigating=true;
+  document.body.classList.add("navmode");
+  expandSheet(0);
+  map.easeTo({center:myPos?[myPos.lon,myPos.lat]:map.getCenter(),zoom:15.8,
+    pitch:settings.mapType.startsWith("3d")?48:0,duration:900});
+  updateNavCard();renderManeuver();
+  if(window.Android&&Android.requestNotifications)Android.requestNotifications();
+  notifyLive(true);
+  const n=new Set(songSegments().map(x=>x.song)).size;
+  speak("Si parte. "+destination.name+" è a "+n+(n===1?" canzone":" canzoni")+".",true);
+};
+$("exitNav").onclick=()=>{
+  navigating=false;
+  document.body.classList.remove("navmode");
+  $("turnbanner").style.display="none";
+  if(destination)$("dirpanel").style.display="block";
+  positionSideBtns();
+  notifyLive(true);
+  if(route)fitRoute();
+};
+function updateNavCard(){
+  if(!route)return;
+  const elapsed=routeElapsedEstimate();
+  const remain=Math.max(0,route.duration-elapsed);
+  const arrival=new Date(Date.now()+remain*1000);
+  const n=new Set(songSegments().map(x=>x.song)).size;
+  $("navEtaBig").textContent=fmtMin(remain)+" · arrivo "+arrival.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+  $("navEtaSmall").textContent=destination.name+" è a "+n+(n===1?" canzone":" canzoni")+
+    " · "+fmtKm(route.distance);
+}
+function songDur(i){
+  const s=songs[i%songs.length];
+  if(!s)return 200;
+  return (i===0&&s.remaining)?s.remaining:s.duration;
+}
+function songSegments(){
+  if(!route)return[];
+  const segs=[];let songIdx=0,songLeft=songDur(0);
+  let cur={song:0,walk:!!route.segWalk[0],pts:[route.coords[0]],startT:0,endT:0};
+  let t=0;
+  const closeCur=()=>{
+    cur.endT=t;if(cur.pts.length>1)segs.push(cur);
+  };
+  for(let i=0;i<route.coords.length-1;i++){
+    let segT=route.segDur[i]||0;
+    const walk=!!route.segWalk[i];
+    const b=route.coords[i+1];
+    let from=route.coords[i];
+    if(walk!==cur.walk){ // cambio mezzo: nuovo tratto, stesso colore canzone
+      closeCur();
+      cur={song:songIdx,walk,pts:[from],startT:t,endT:t};
+    }
+    while(segT>0.01){
+      if(segT<=songLeft){
+        cur.pts.push(b);t+=segT;songLeft-=segT;segT=0;
+      }else{
+        const f=songLeft/segT;
+        const mid=[from[0]+(b[0]-from[0])*f,from[1]+(b[1]-from[1])*f];
+        cur.pts.push(mid);t+=songLeft;closeCur();
+        songIdx++;const s=songs[songIdx%songs.length];
+        cur={song:songIdx,walk,pts:[mid],startT:t,endT:t};
+        segT-=songLeft;songLeft=songDur(songIdx);from=mid;
+      }
+      if(songLeft<=0.01){
+        closeCur();
+        songIdx++;const s=songs[songIdx%songs.length];
+        cur={song:songIdx,walk,pts:[b],startT:t,endT:t};songLeft=songDur(songIdx);
+      }
+    }
+  }
+  closeCur();
+  return segs;
+}
+function songAtTime(t){
+  let acc=0;
+  for(let i=0;;i++){
+    const s=songs[i%songs.length];
+    const d=songDur(i);
+    if(t<acc+d)return{index:i,song:s,into:t-acc,frac:(t-acc)/d};
+    acc+=d;
+    if(i>300)return{index:i,song:s,into:0,frac:0};
+  }
+}
+function renderRoute(){
+  if(!route)return;
+  const segs=songSegments();
+  const songCount0=new Set(segs.map(x=>x.song)).size;
+  $("headline").innerHTML=esc(destination?destination.name:"La destinazione")+
+    " è a <span class='n'>"+songCount0+(songCount0===1?" canzone":" canzoni")+"</span>";
+  if(!styleReady)return;
+  const features=segs.map(sg=>({
+    type:"Feature",
+    properties:{color:segmentColor(sg.song),walk:sg.walk?1:0,
+      title:songs[sg.song%songs.length].title},
+    geometry:{type:"LineString",coordinates:sg.pts.map(p=>[p[1],p[0]])}
+  }));
+  const data={type:"FeatureCollection",features};
+  if(map.getSource("route")){
+    map.getSource("route").setData(data);
+  }else{
+    map.addSource("route",{type:"geojson",data});
+    map.addLayer({id:"route-casing",type:"line",source:"route",
+      filter:["==",["get","walk"],0],
+      layout:{"line-cap":"round","line-join":"round"},
+      paint:{"line-color":"#ffffff","line-width":11,"line-opacity":0.9}});
+    map.addLayer({id:"route-line",type:"line",source:"route",
+      filter:["==",["get","walk"],0],
+      layout:{"line-cap":"round","line-join":"round"},
+      paint:{"line-color":["get","color"],"line-width":7,"line-opacity":0.97}});
+    // tratti a piedi: linea tratteggiata dello stesso colore
+    map.addLayer({id:"route-walk",type:"line",source:"route",
+      filter:["==",["get","walk"],1],
+      layout:{"line-cap":"round","line-join":"round"},
+      paint:{"line-color":["get","color"],"line-width":6,
+        "line-dasharray":[0.1,1.9],"line-opacity":0.97}});
+    ["route-line","route-walk"].forEach(layer=>{
+      map.on("click",layer,e=>{
+        const f=e.features&&e.features[0];
+        if(f)new maplibregl.Popup({closeButton:false})
+          .setLngLat(e.lngLat)
+          .setText((f.properties.walk?"A piedi · ":"")+"Qui suona: "+f.properties.title)
+          .addTo(map);
+      });
+    });
+  }
+  const songCount=new Set(segs.map(s=>s.song)).size;
+  const destName=destination?destination.name:"La destinazione";
+  $("headline").innerHTML=esc(destName)+" è a <span class='n'>"+songCount+
+    (songCount===1?" canzone":" canzoni")+"</span>";
+  $("subline").textContent=fmtKm(route.distance)+" · circa "+fmtMin(route.duration)+
+    " · ogni colore sulla strada è una canzone"+
+    (route.segWalk.some(Boolean)&&travelMode==="transit"?" · tratteggiato = a piedi":"");
+  renderSongList(segs);
+  renderManeuver();
+}
+function renderSongList(segs){
+  const box=$("songlist");box.innerHTML="";
+  let list;
+  if(segs&&segs.length){
+    const seen=new Map();
+    segs.forEach(sg=>{if(!seen.has(sg.song))seen.set(sg.song,sg);});
+    list=[...seen.values()];
+  }else list=songs.slice(0,4).map((s,i)=>({song:i}));
+  list.forEach(sg=>{
+    const s=songs[sg.song%songs.length];
+    const d=document.createElement("div");
+    d.className="song"+(sg.song===nowIndex?" now":"");
+    const cover=s.art
+      ?'<img class="cover" src="'+esc(s.art)+'" alt="">'
+      :'<span class="cover" style="background:linear-gradient(135deg,'+segmentColor(sg.song)+
+       ',#0a84ff);display:flex;align-items:center;justify-content:center;color:#fff">'+icon("music")+'</span>';
+    d.innerHTML='<span class="dot" style="background:'+segmentColor(sg.song)+'"></span>'+cover+
+      '<span class="t"><b>'+esc(s.title)+'</b><small>'+esc(s.artist)+'</small></span>'+
+      '<span style="color:var(--muted)">'+fmtClock(s.duration)+'</span>';
+    d.onclick=()=>openNowPlaying();
+    box.appendChild(d);
+  });
+  if(!route){
+    const d=document.createElement("div");
+    d.style.cssText="color:var(--muted);font-size:13px;padding-top:8px";
+    d.textContent="Anteprima delle canzoni: cerca un luogo per dividerle sulla strada.";
+    box.appendChild(d);
+  }
+}
+/* indicazioni dettagliate */
+function renderDirections(){
+  const sec=$("directionsSec"),box=$("directions");
+  if(!route){sec.style.display="none";return;}
+  sec.style.display="block";
+  let html='<div class="timeline">';
+  if(route.legs){ // treno / pullman / metro + camminate
+    route.legs.forEach(leg=>{
+      const at=songAtTime(leg._startT);
+      if(leg.mode==="WALK"){
+        html+='<div class="tstep walk"><span class="tdot"></span>'+
+          '<div class="tt">'+icon("walk","sm")+'Cammina fino a '+esc(cleanStop(leg.to.name))+'</div>'+
+          '<div class="ts">'+fmtMin(leg._dur)+' · '+fmtKm(leg._dist)+
+          ' · durante “'+esc(at.song.title)+'”</div></div>';
+      }else{
+        const color=leg.routeColor?"#"+leg.routeColor:"#1a73e8";
+        const stops=leg.intermediateStops||[];
+        const totalStops=stops.length+2;
+        html+='<div class="tstep"><span class="tdot"></span>'+
+          '<div class="tt"><span class="linebadge" style="background:'+color+'">'+
+          icon(leg.mode==="BUS"?"transit":"transit","sm")+esc(leg.routeShortName||modeName(leg.mode))+'</span>'+
+          esc(leg.headsign?("direzione "+leg.headsign):"")+'</div>'+
+          '<div class="ts">Sali a <b>'+esc(cleanStop(leg.from.name))+'</b> alle '+fmtTime(leg.startTime)+
+          ' · scendi a <b>'+esc(cleanStop(leg.to.name))+'</b> alle '+fmtTime(leg.endTime)+
+          ' · '+totalStops+' fermate · durante “'+esc(at.song.title)+'”</div>';
+        html+='<div class="stops">';
+        html+='<div class="stop"><b>'+esc(cleanStop(leg.from.name))+'</b> <small>'+fmtTime(leg.startTime)+'</small></div>';
+        const showStop=s=>'<div class="stop">'+esc(cleanStop(s.name))+
+          ' <small>'+fmtTime(s.arrival||s.departure)+'</small></div>';
+        if(stops.length>20){ // tante fermate: tre puntini in mezzo
+          html+=stops.slice(0,3).map(showStop).join("");
+          html+='<div class="ellipsis">···</div>';
+          html+='<div class="stop" style="color:var(--muted)">'+(stops.length-6)+' fermate in mezzo</div>';
+          html+='<div class="ellipsis">···</div>';
+          html+=stops.slice(-3).map(showStop).join("");
+        }else{
+          html+=stops.map(showStop).join("");
+        }
+        html+='<div class="stop"><b>Scendi: '+esc(cleanStop(leg.to.name))+'</b> <small>'+fmtTime(leg.endTime)+'</small></div>';
+        html+='</div></div>';
+      }
+    });
+  }else{ // auto / bici / a piedi: linea continua con i punti di svolta
+    route.steps.forEach(st=>{
+      const at=songAtTime(st.t);
+      html+='<div class="tstep'+(travelMode==="walk"?" walk":"")+'"><span class="tdot"></span>'+
+        '<div class="tt">'+icon(st.arrow,"sm")+esc(st.txt)+'</div>'+
+        '<div class="ts">'+(st.dist?fmtKm(st.dist)+" · ":"")+fmtMin(st.dur)+
+        ' · '+maneuverWhen(st).when+' “'+esc(at.song.title)+'”</div></div>';
+    });
+  }
+  html+='<div class="tstep"><span class="tdot" style="border-color:#d93025"></span>'+
+    '<div class="tt">'+icon("flag","sm")+esc(destination.name)+'</div>'+
+    '<div class="ts">Arrivo'+(route.endTime?" alle "+fmtTime(route.endTime):"")+
+    ' · resta finché finisce la canzone</div></div>';
+  html+='</div>';
+  box.innerHTML=html;
+}
+function nextManeuver(elapsed){
+  if(!route||!route.steps.length)return null;
+  return route.steps.find(st=>st.t>elapsed+5&&!/^(Parti|Continua)/.test(st.txt))
+    ||route.steps[route.steps.length-1];
+}
+function maneuverWhen(next){
+  const at=songAtTime(next.t);
+  let when;
+  if(at.frac<0.25)when="all'inizio di";
+  else if(at.frac<0.45)when="durante";
+  else if(at.frac<0.75)when="circa al ritornello di";
+  else when="verso la fine di";
+  return{at,when};
+}
+function renderManeuver(){
+  const elapsed=simulating?simElapsed*20:routeElapsedEstimate();
+  const next=nextManeuver(elapsed);
+  if(!next||!navigating&&!simulating){$("turnbanner").style.display="none";positionSideBtns();return;}
+  const{at,when}=maneuverWhen(next);
+  $("turnbanner").style.display="flex";
+  $("turnarrow").innerHTML=icon(next.arrow);
+  $("turntext").textContent=next.txt;
+  $("turnsub").textContent=when+" “"+at.song.title+"” · tra "+fmtMin(Math.max(0,next.t-elapsed));
+  positionSideBtns();
+}
+function routeElapsedEstimate(){
+  if(!route||!myPos)return 0;
+  let best=0,bestD=1e18;
+  route.coords.forEach((c,i)=>{
+    const d=distM([myPos.lat,myPos.lon],c);
+    if(d<bestD){bestD=d;best=i;}
+  });
+  return bestD<300?route.cumDur[best]:0;
+}
+function checkVoiceManeuver(){
+  if(!route||!settings.voice||simulating||!navigating)return;
+  const elapsed=routeElapsedEstimate();
+  if(!elapsed)return;
+  const next=nextManeuver(elapsed);
+  if(!next)return;
+  const inSec=next.t-elapsed;
+  if(inSec>0&&inSec<40&&!spokenSteps.has(next.t)){
+    spokenSteps.add(next.t);
+    const{at,when}=maneuverWhen(next);
+    speak(next.txt+", "+when+" "+at.song.title+".");
+  }
+  renderManeuver();
+}
+$("longWay").onclick=async()=>{
+  if(!route||!destination){toast("Prima imposta una destinazione, poi allunghiamo la strada di una canzone.");return;}
+  if(travelMode!=="car"){toast("La strada lunga vale in auto: cambia mezzo in Auto.");return;}
+  const alts=(window._altRoutes||[]).slice(1);
+  const better=alts.find(r=>r.duration>route.duration+30);
+  if(better){route=better;spokenSteps=new Set();renderRoute();renderDirections();fitRoute();
+    toast("Strada lunga scelta: circa "+fmtMin(route.duration)+", una canzone in più.");
+    speak("Strada lunga: una canzone in più.");return;}
+  toast("Cerco una deviazione da una canzone in più…");
+  const a=myPos,b=destination;
+  const mx=(a.lat+b.lat)/2,my=(a.lon+b.lon)/2;
+  const dx=b.lat-a.lat,dy=b.lon-a.lon;
+  for(const k of[0.18,0.3,0.45,-0.18,-0.3]){
+    const wp={lat:mx-dy*k,lon:my+dx*k};
+    try{
+      const routes=await fetchOsrm([myPos,wp,destination],"driving",false);
+      if(routes[0].duration>route.duration+40){
+        route=routes[0];spokenSteps=new Set();renderRoute();renderDirections();fitRoute();
+        toast("Deviazione trovata: circa "+fmtMin(route.duration)+". Una canzone in più.");
+        speak("Deviazione trovata: una canzone in più.");
+        return;
+      }
+    }catch(e){}
+  }
+  toast("Non ho trovato una strada più lunga sensata da qui.");
+};
+
+function stopSim(){simulating=false;clearInterval(simTimer);}
+function posAtTime(t){
+  let acc=0;
+  for(let i=0;i<route.coords.length-1;i++){
+    const d=route.segDur[i]||0;
+    if(t<=acc+d){
+      const f=d?(t-acc)/d:0,a=route.coords[i],b=route.coords[i+1];
+      return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+    }
+    acc+=d;
+  }
+  return route.coords[route.coords.length-1];
+}
+function checkArrival(){
+  if(!route||!destination||!myPos||simulating||!navigating)return;
+  if(distM([myPos.lat,myPos.lon],[destination.lat,destination.lon])<80)showArrived();
+}
+function showArrived(){
+  navigating=false;
+  const s=songs[nowIndex%songs.length];
+  const remain=spotifyMode&&s&&s.remaining?s.duration
+    :Math.max(0,(s?s.duration:0)-currentProgressMs()/1000);
+  $("arrivedTxt").textContent=s
+    ?"Resta pure finché finisce “"+s.title+"”: mancano circa "+fmtClock(remain)+"."
+    :"Viaggio finito.";
+  $("arrived").style.display="block";
+  expandSheet(1);
+  speak("Sei arrivato. Resta pure finché finisce la canzone.");
+}
+$("arrivedClose").onclick=()=>{$("arrived").style.display="none";};
+function rememberStreet(){
+  if(!myPos)return;
+  const now=Date.now();
+  if(now-lastStreetSave<20000)return;
+  const s=songs[nowIndex%songs.length];
+  if(!s)return;
+  let arr=loadJSON("aqc_streets",[]);
+  const last=arr[arr.length-1];
+  if(last&&distM([last.lat,last.lon],[myPos.lat,myPos.lon])<30)return;
+  lastStreetSave=now;
+  arr.push({lat:myPos.lat,lon:myPos.lon,title:s.title,color:segmentColor(nowIndex)});
+  if(arr.length>2000)arr=arr.slice(arr.length-2000);
+  localStorage.setItem("aqc_streets",JSON.stringify(arr));
+  if(streetsOn)drawStreets();
+}
+function drawStreets(){
+  const arr=loadJSON("aqc_streets",[]);
+  const data={type:"FeatureCollection",features:arr.map(p=>({
+    type:"Feature",properties:{color:p.color,title:p.title},
+    geometry:{type:"Point",coordinates:[p.lon,p.lat]}}))};
+  if(!styleReady)return arr.length;
+  if(map.getSource("streets"))map.getSource("streets").setData(data);
+  else{
+    map.addSource("streets",{type:"geojson",data});
+    map.addLayer({id:"streets",type:"circle",source:"streets",
+      paint:{"circle-radius":7,"circle-color":["get","color"],
+        "circle-stroke-color":"#ffffff","circle-stroke-width":2}});
+    map.on("click","streets",e=>{
+      const f=e.features&&e.features[0];
+      if(f)new maplibregl.Popup({closeButton:false})
+        .setLngLat(e.lngLat).setText("Qui suonava: "+f.properties.title).addTo(map);
+    });
+  }
+  return arr.length;
+}
+$("myStreets").onclick=()=>{
+  streetsOn=!streetsOn;
+  if(streetsOn){
+    const n=drawStreets();
+    toast(n?("Le tue strade: "+n+" punti ricordati, col colore della canzone che suonava lì.")
+           :"Ancora nessun ricordo: muoviti con l'app aperta e ogni strada ricorderà la sua canzone.");
+  }else{
+    if(map.getLayer("streets"))map.removeLayer("streets");
+    if(map.getSource("streets"))map.removeSource("streets");
+    toast("Le mie strade nascoste.");
+  }
+};
+
+/* ---------- barra musica e Now Playing stile Harmony Hub ---------- */
+function updateNowUI(){
+  const s=songs[nowIndex%songs.length];
+  if(!s)return;
+  $("nowTitle").textContent=s.title;
+  $("nowArtist").textContent=s.artist+(spotifyMode?"":" · modalità prova");
+  const cover=$("cover");
+  if(s.art){
+    cover.innerHTML='<img src="'+esc(s.art)+'" alt="">';
+    if(!s.color)extractCoverColor(s.art,s);
+  }else{
+    cover.innerHTML=icon("music","lg");
+    cover.style.background="linear-gradient(135deg,"+(s.color||"#1db954")+",#0a84ff)";
+  }
+  if(s.color)document.documentElement.style.setProperty("--song",s.color);
+  if(settings.theme==="song")applySongTheme();
+  $("playUse").setAttribute("href",nowPlaying?"#i-pause":"#i-play");
+  $("npPlayUse").setAttribute("href",nowPlaying?"#i-pause":"#i-play");
+  // Now Playing
+  $("nptitle").textContent=s.title;
+  $("npartist").textContent=s.artist;
+  const npc=$("npcover");
+  if(s.art){
+    npc.innerHTML='<img src="'+esc(s.art)+'" alt="">';
+    $("npbg").style.backgroundImage="url('"+s.art+"')";
+  }else{
+    npc.innerHTML=icon("music");
+    npc.querySelector(".ic").style.cssText="width:72px;height:72px";
+    npc.style.background="linear-gradient(135deg,"+(s.color||"#1db954")+",#0a84ff)";
+    $("npbg").style.backgroundImage="none";
+    $("npbg").style.background="linear-gradient(160deg,"+(s.color||"#1db954")+",#111)";
+  }
+  updateProgressUI();
+  if(lyricsOn)loadLyrics();
+}
+function updateProgressUI(){
+  const s=songs[nowIndex%songs.length];
+  if(!s)return;
+  const p=currentProgressMs(),dur=s.duration*1000;
+  const pct=dur?Math.min(100,p/dur*100):0;
+  $("progress").style.width=pct+"%";
+  $("npfill").style.width=pct+"%";
+  $("npelapsed").textContent=fmtClock(p/1000);
+  $("npduration").textContent=fmtClock(s.duration);
+  highlightLyric(p/1000);
+}
+setInterval(updateProgressUI,500);
+function openNowPlaying(){updateNowUI();openPage("nowplaying");}
+$("cover").onclick=openNowPlaying;
+$("nowmeta").onclick=openNowPlaying;
+$("npbar").onclick=async e=>{
+  const s=songs[nowIndex%songs.length];if(!s)return;
+  const rect=e.currentTarget.getBoundingClientRect();
+  const frac=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  const ms=Math.round(frac*s.duration*1000);
+  if(spotifyMode){
+    if(remoteReady&&window.Android&&Android.spotifyRemoteSeek&&Android.spotifyRemoteSeek(ms)){
+      nowProgressMs=ms;progressAt=Date.now();updateProgressUI();return;
+    }
+    try{await spotifyApi("/me/player/seek?position_ms="+ms,"PUT");
+      nowProgressMs=ms;progressAt=Date.now();updateProgressUI();
+    }catch(err){toast("Salto nel brano non riuscito: "+err.message);}
+  }else{nowProgressMs=ms;progressAt=Date.now();updateProgressUI();}
+};
+/* testi sincronizzati (LRCLIB) */
+$("lyricsBtn").onclick=()=>{
+  lyricsOn=!lyricsOn;
+  $("lyricsBtn").classList.toggle("on",lyricsOn);
+  $("lyrics").style.display=lyricsOn?"block":"none";
+  if(lyricsOn)loadLyrics();
+};
+async function loadLyrics(){
+  const s=songs[nowIndex%songs.length];
+  if(!s)return;
+  const key=s.id||(s.title+"|"+s.artist);
+  if(lyricsForId===key&&lyricsData){renderLyrics();return;}
+  lyricsForId=key;lyricsData=null;
+  $("lyrics").innerHTML='<div class="plain">Cerco i testi…</div>';
+  if(!spotifyMode){
+    $("lyrics").innerHTML='<div class="plain">In modalità prova non ci sono testi veri: collega Spotify e apri una canzone, i testi sincronizzati compaiono qui.</div>';
+    return;
+  }
+  try{
+    const url="https://lrclib.net/api/get?artist_name="+encodeURIComponent(s.artist.split(",")[0])+
+      "&track_name="+encodeURIComponent(s.title)+"&duration="+Math.round(s.duration);
+    const r=await fetch(url,{headers:{"User-Agent":"SongRoute/0.3"}});
+    if(!r.ok)throw new Error("not found");
+    const d=await r.json();
+    lyricsData=d;renderLyrics();
+  }catch(e){
+    $("lyrics").innerHTML='<div class="plain">Testi non trovati per questa canzone.</div>';
+  }
+}
+function parseLrc(lrc){
+  const lines=[];
+  String(lrc||"").split("\n").forEach(row=>{
+    const m=row.match(/\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)/);
+    if(m)lines.push({t:parseInt(m[1])*60+parseFloat(m[2]),text:m[3]||"…"});
+  });
+  return lines.sort((a,b)=>a.t-b.t);
+}
+let lyricLines=[];
+function renderLyrics(){
+  const box=$("lyrics");
+  if(lyricsData&&lyricsData.syncedLyrics){
+    lyricLines=parseLrc(lyricsData.syncedLyrics);
+    box.innerHTML=lyricLines.map((l,i)=>'<div class="line" data-i="'+i+'">'+esc(l.text)+'</div>').join("");
+    highlightLyric(currentProgressMs()/1000);
+  }else if(lyricsData&&lyricsData.plainLyrics){
+    lyricLines=[];
+    box.innerHTML='<div class="plain">'+esc(lyricsData.plainLyrics)+'</div>';
+  }else{
+    lyricLines=[];
+    box.innerHTML='<div class="plain">Testi non disponibili per questa canzone.</div>';
+  }
+}
+let activeLyric=-1;
+function highlightLyric(sec){
+  if(!lyricsOn||!lyricLines.length)return;
+  let idx=-1;
+  for(let i=0;i<lyricLines.length;i++){if(lyricLines[i].t<=sec)idx=i;else break;}
+  if(idx===activeLyric)return;
+  activeLyric=idx;
+  const box=$("lyrics");
+  box.querySelectorAll(".line").forEach((el,i)=>el.classList.toggle("active",i===idx));
+  const el=box.querySelector('.line[data-i="'+idx+'"]');
+  if(el)box.scrollTo({top:el.offsetTop-box.clientHeight/2+40,behavior:"smooth"});
+}
+
+/* comandi musica: con diagnosi vera se Spotify non suona */
+async function ensureDevice(){
+  // ritorna il dispositivo attivo, o prova a trasferire sul telefono
+  const data=await spotifyApi("/me/player/devices");
+  const devices=(data&&data.devices)||[];
+  const active=devices.find(d=>d.is_active);
+  if(active)return active;
+  const phone=devices.find(d=>d.type==="Smartphone")||devices[0];
+  if(phone){
+    await spotifyApi("/me/player","PUT",{device_ids:[phone.id],play:false});
+    return phone;
+  }
+  return null;
+}
+let remoteReady=false;
+window.onRemoteConnected=function(){
+  remoteReady=true;
+  $("deviceState").textContent="Collegato direttamente a Spotify su questo telefono: suona senza aprirlo.";
+};
+window.onRemoteError=function(msg){
+  remoteReady=false;
+  $("deviceState").textContent="Collegamento diretto a Spotify non riuscito ("+msg+
+    "). Uso i comandi via internet: se non si sente, apri Spotify e premi play una volta.";
+};
+window.onRemoteState=function(json){
+  try{
+    const st=JSON.parse(json);
+    const id=(st.uri||"").replace("spotify:track:","");
+    nowPlaying=!st.isPaused;
+    nowProgressMs=st.positionMs||0;progressAt=Date.now();
+    if(id&&id!==lastTrackId){
+      lastTrackId=id;lyricsForId=null;activeLyric=-1;
+      refreshSpotify(); // nuova canzone: aggiorna coda e strada una volta sola
+      setTimeout(()=>notifyLive(true),1200);
+    }else{
+      updateNowUI();
+    }
+  }catch(e){}
+};
+function connectRemote(){
+  const cid=localStorage.getItem("aqc_client_id");
+  if(cid&&window.Android&&Android.connectSpotifyRemote)Android.connectSpotifyRemote(cid);
+}
+async function spotifyControl(action){
+  if(remoteReady&&window.Android&&Android.spotifyRemote){
+    const cur=songs[nowIndex%songs.length];
+    const uri=action==="play"&&cur&&cur.id?"spotify:track:"+cur.id:"";
+    if(Android.spotifyRemote(action,uri))return true;
+  }
+  try{
+    const device=await ensureDevice();
+    if(!device){
+      toast("Spotify è collegato, ma nessun dispositivo sta suonando: per questo non si sente e i tasti non rispondono. Apro Spotify: premi play una volta, poi torna in SongRoute.");
+      if(window.Android&&Android.openExternal)Android.openExternal("spotify://");
+      return false;
+    }
+    if(action==="next")await spotifyApi("/me/player/next","POST");
+    else if(action==="previous")await spotifyApi("/me/player/previous","POST");
+    else if(action==="play"){
+      const s=songs[nowIndex%songs.length];
+      const body=s&&s.id?{uris:["spotify:track:"+s.id]}:undefined;
+      await spotifyApi("/me/player/play?device_id="+device.id,"PUT",body);
+    }
+    else if(action==="pause")await spotifyApi("/me/player/pause","PUT");
+    return true;
+  }catch(e){
+    toast("Comando Spotify non riuscito: "+e.message+
+      ". Play e salta richiedono Spotify Premium e un dispositivo attivo.");
+    return false;
+  }
+}
+async function doSkip(){
+  if(spotifyMode){
+    const ok=await spotifyControl("next");
+    if(ok)setTimeout(refreshSpotify,900);
+    return;
+  }
+  songs.push(songs.shift());nowIndex=0;nowProgressMs=0;progressAt=Date.now();
+  lyricsForId=null;updateNowUI();
+  if(route)renderRoute();else renderSongList(null);
+  toast("Canzone saltata: la strada ha cambiato colore. In modalità prova non suona audio vero.");
+  speak("Ora suona "+songs[0].title+".");
+}
+async function doPrev(){
+  if(spotifyMode){
+    const ok=await spotifyControl("previous");
+    if(ok)setTimeout(refreshSpotify,900);
+    return;
+  }
+  songs.unshift(songs.pop());nowIndex=0;nowProgressMs=0;progressAt=Date.now();
+  lyricsForId=null;updateNowUI();
+  if(route)renderRoute();else renderSongList(null);
+}
+async function doPlayPause(){
+  if(spotifyMode){
+    const ok=await spotifyControl(nowPlaying?"pause":"play");
+    if(ok)setTimeout(refreshSpotify,700);
+    return;
+  }
+  nowPlaying=!nowPlaying;progressAt=Date.now();updateNowUI();
+  toast(nowPlaying
+    ?"Modalità prova: la barra avanza ma non suona audio. Collega Spotify nelle impostazioni per ascoltare davvero."
+    :"Pausa (modalità prova).");
+}
+$("skipBtn").onclick=doSkip;$("npNext").onclick=doSkip;
+$("prevBtn").onclick=doPrev;$("npPrev").onclick=doPrev;
+$("playBtn").onclick=doPlayPause;$("npplay").onclick=doPlayPause;
+setInterval(()=>{
+  if(nowPlaying&&!spotifyMode&&!simulating){
+    if(currentProgressMs()>=songs[nowIndex%songs.length].duration*1000)doSkip();
+  }
+},1000);
+$("playHere").onclick=async()=>{
+  if(!spotifyMode){toast("Prima collega Spotify qui sopra.");return;}
+  const ok=await spotifyControl("play");
+  if(ok){toast("Riproduzione avviata su questo telefono.");setTimeout(refreshSpotify,800);}
+};
+$("npDeviceBtn").onclick=async()=>{
+  if(!spotifyMode){toast("Collega Spotify nelle impostazioni per vedere i dispositivi.");return;}
+  await refreshDevices();
+  const t=$("deviceState").textContent;
+  $("npdevice").textContent=t;
+  toast(t||"Nessun dispositivo Spotify attivo.");
+};
+async function refreshDevices(){
+  const el=$("deviceState");
+  if(!spotifyMode){el.textContent="";return;}
+  try{
+    const data=await spotifyApi("/me/player/devices");
+    const devices=(data&&data.devices)||[];
+    const active=devices.find(d=>d.is_active);
+    el.textContent=active
+      ?"Sta suonando su: "+active.name+" ("+active.type+")."
+      :devices.length
+        ?"Dispositivi trovati ma nessuno attivo: "+devices.map(d=>d.name).join(", ")+
+         ". Tocca “Fai suonare su questo telefono”."
+        :"Nessun dispositivo Spotify attivo: apri Spotify sul telefono e premi play una volta, poi torna qui.";
+    $("npdevice").textContent=el.textContent;
+  }catch(e){el.textContent="Dispositivi non leggibili ora: "+e.message;}
+}
+
+/* ---------- Spotify (PKCE) ---------- */
+const REDIRECT="aquattrocanzoni://callback";
+const SCOPES="user-read-currently-playing user-read-playback-state user-modify-playback-state user-top-read user-read-recently-played";
+$("clientId").value=localStorage.getItem("aqc_client_id")||"";
+function randStr(n){const c="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";let s="";for(let i=0;i<n;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+async function sha256B64Url(text){
+  if(window.Android&&Android.sha256Base64Url)return Android.sha256Base64Url(text);
+  if(window.crypto&&crypto.subtle){
+    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+    return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  }
+  return null;
+}
+$("connectSpotify").onclick=async()=>{
+  const cid=$("clientId").value.trim();
+  if(!cid){toast("Incolla prima il Client ID della tua app Spotify.");return;}
+  localStorage.setItem("aqc_client_id",cid);
+  const verifier=randStr(64);
+  localStorage.setItem("aqc_verifier",verifier);
+  const challenge=await sha256B64Url(verifier);
+  const params=new URLSearchParams({
+    client_id:cid,response_type:"code",redirect_uri:REDIRECT,scope:SCOPES,
+    code_challenge_method:challenge?"S256":"plain",
+    code_challenge:challenge||verifier,state:randStr(12)
+  });
+  toast("Apro Spotify per l'autorizzazione: quando hai finito torni qui da solo.");
+  const url="https://accounts.spotify.com/authorize?"+params.toString();
+  if(window.Android&&Android.openExternal)Android.openExternal(url);
+  else window.location.href=url;
+};
+window.onSpotifyCallback=async function(code,error){
+  if(error){toast("Collegamento Spotify annullato o non riuscito ("+error+").");return;}
+  if(!code)return;
+  try{
+    const body=new URLSearchParams({
+      client_id:localStorage.getItem("aqc_client_id")||"",
+      grant_type:"authorization_code",code:code,redirect_uri:REDIRECT,
+      code_verifier:localStorage.getItem("aqc_verifier")||""
+    });
+    const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body.toString()});
+    const data=await r.json();
+    if(!data.access_token)throw new Error(data.error_description||data.error||"token");
+    saveTokens(data);spotifyMode=true;
+    $("spotifyState").textContent="Collegato a Spotify. Le canzoni del viaggio sono le tue.";
+    await refreshSpotify();connectRemote();await refreshDevices();
+    toast("Spotify collegato. Se non si sente niente, apri Spotify e premi play una volta.");
+    speak("Spotify collegato.");
+  }catch(e){
+    toast("Collegamento non completato: controlla il redirect "+REDIRECT+" nella tua app Spotify, poi riprova.");
+  }
+};
+function saveTokens(d){
+  localStorage.setItem("aqc_access",d.access_token);
+  if(d.refresh_token)localStorage.setItem("aqc_refresh",d.refresh_token);
+  localStorage.setItem("aqc_expires",String(Date.now()+(d.expires_in||3600)*1000));
+}
+async function accessToken(){
+  let tok=localStorage.getItem("aqc_access");
+  if(tok&&Date.now()<parseInt(localStorage.getItem("aqc_expires")||"0")-60000)return tok;
+  const refresh=localStorage.getItem("aqc_refresh");
+  if(!refresh)return null;
+  const body=new URLSearchParams({client_id:localStorage.getItem("aqc_client_id")||"",
+    grant_type:"refresh_token",refresh_token:refresh});
+  const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",
+    headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body.toString()});
+  const data=await r.json();
+  if(!data.access_token)return null;
+  saveTokens(data);return data.access_token;
+}
+async function spotifyApi(path,method,bodyObj){
+  const tok=await accessToken();
+  if(!tok)throw new Error("non collegato");
+  const opts={method:method||"GET",headers:{Authorization:"Bearer "+tok}};
+  if(bodyObj){opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify(bodyObj);}
+  const r=await fetch("https://api.spotify.com/v1"+path,opts);
+  if(r.status===204)return null;
+  const data=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error((data&&data.error&&data.error.message)||("HTTP "+r.status));
+  return data;
+}
+function trackToSong(t,remainingSec){
+  const imgs=(t.album&&t.album.images)||[];
+  return{title:t.name,artist:(t.artists||[]).map(a=>a.name).join(", "),
+    duration:Math.round((t.duration_ms||200000)/1000),
+    remaining:remainingSec||null,id:t.id,
+    art:imgs.length?imgs[Math.min(1,imgs.length-1)].url:null,color:null};
+}
+let lastTrackId=null;
+async function refreshSpotify(){
+  if(!spotifyMode)return;
+  try{
+    const cur=await spotifyApi("/me/player/currently-playing");
+    if(cur&&cur.item){
+      nowPlaying=!!cur.is_playing;
+      nowProgressMs=cur.progress_ms||0;progressAt=Date.now();
+      const remain=Math.max(20,Math.round(((cur.item.duration_ms||0)-nowProgressMs)/1000));
+      const sameTrack=cur.item.id===lastTrackId&&songs[0]&&songs[0].id===cur.item.id;
+      if(sameTrack){
+        // stessa canzone: aggiorna solo il tempo, la strada non si muove
+        songs[0].remaining=remain;
+        updateNowUI();rememberStreet();
+        return;
+      }
+      let list=[trackToSong(cur.item,remain)];
+      try{
+        const q=await spotifyApi("/me/player/queue");
+        (q&&q.queue||[]).forEach(t=>list.push(trackToSong(t)));
+      }catch(e){}
+      // riempi la linea del tempo finche' copre tutto il viaggio
+      const need=(route?route.duration:1800)+600;
+      const total=()=>list.reduce((a,x,i)=>a+(i===0?(x.remaining||x.duration):x.duration),0);
+      if(total()<need){
+        try{
+          const top=await spotifyApi("/me/top/tracks?limit=50&time_range=short_term");
+          for(const t of (top&&top.items||[])){
+            if(total()>=need||list.length>=40)break;
+            if(!list.some(x=>x.id===t.id))list.push(trackToSong(t));
+          }
+        }catch(e){}
+      }
+      if(lastTrackId){speak("Ora suona "+cur.item.name+".");lyricsForId=null;activeLyric=-1;}
+      lastTrackId=cur.item.id;
+      if(songs[0]&&songs[0].id===list[0].id&&songs[0].color)list[0].color=songs[0].color;
+      songs=list;nowIndex=0;updateNowUI();
+      if(route){renderRoute();renderDirections();updateNavCard();}
+      else renderSongList(null);
+      rememberStreet();
+    }else{
+      nowPlaying=false;
+      try{
+        const top=await spotifyApi("/me/top/tracks?limit=12&time_range=short_term");
+        if(top&&top.items&&top.items.length){
+          songs=top.items.map(t=>trackToSong(t));nowIndex=0;
+          nowProgressMs=0;progressAt=Date.now();updateNowUI();
+          if(route)renderRoute();else renderSongList(null);
+          $("nowArtist").textContent="Niente in riproduzione: tocca play o apri Spotify";
+        }
+      }catch(e){}
+    }
+  }catch(e){
+    $("spotifyState").textContent="Spotify collegato, ma ora non risponde ("+e.message+"). Riprovo da solo.";
+  }
+}
+$("disconnectSpotify").onclick=()=>{
+  ["aqc_access","aqc_refresh","aqc_expires"].forEach(k=>localStorage.removeItem(k));
+  spotifyMode=false;lastTrackId=null;songs=DEMO_SONGS.slice();nowIndex=0;
+  nowProgressMs=0;progressAt=Date.now();updateNowUI();
+  $("spotifyState").textContent="Scollegato. Modalità prova attiva, con canzoni di esempio.";
+  $("deviceState").textContent="";
+  if(route)renderRoute();else renderSongList(null);
+};
+setInterval(()=>{if(spotifyMode&&!simulating)refreshSpotify();},15000);
+
+/* ---------- notifiche live / Now Bar ---------- */
+let notifOn=localStorage.getItem("aqc_notif")!=="0";
+function setNotif(on){
+  notifOn=on;localStorage.setItem("aqc_notif",on?"1":"0");
+  $("notifSwitch").classList.toggle("on",on);
+  if(on&&window.Android&&Android.requestNotifications)Android.requestNotifications();
+  if(!on&&window.Android&&Android.hideLiveNotification)Android.hideLiveNotification();
+  if(on)notifyLive(true);
+}
+$("notifSwitch").onclick=()=>setNotif(!notifOn);
+$("notifPerm").onclick=()=>{
+  if(window.Android&&Android.requestNotifications)Android.requestNotifications();
+  toast("Se Android chiede il permesso, tocca Consenti: la notifica live compare durante la navigazione e la musica.");
+};
+let lastNotify=0;
+function notifyLive(force){
+  if(!notifOn||!window.Android||!Android.showLiveNotification)return;
+  if(!force&&Date.now()-lastNotify<12000)return;
+  lastNotify=Date.now();
+  const s=songs[nowIndex%songs.length];
+  let title,text,sub,progress=0;
+  if(navigating&&route&&destination){
+    const elapsed=routeElapsedEstimate();
+    const remain=Math.max(0,route.duration-elapsed);
+    const next=nextManeuver(elapsed);
+    const n=new Set(songSegments().map(x=>x.song)).size;
+    title=next?next.txt:destination.name;
+    text=fmtMin(remain)+" · "+destination.name+" è a "+n+(n===1?" canzone":" canzoni");
+    sub=fmtMin(remain);
+    progress=route.duration?Math.round(elapsed/route.duration*100):0;
+  }else if(spotifyMode&&s){
+    title=s.title;text=s.artist+" · SongRoute";sub=fmtClock(currentProgressMs()/1000);
+    progress=s.duration?Math.round(currentProgressMs()/(s.duration*1000)*100):0;
+  }else return;
+  Android.showLiveNotification(title,text,sub,progress,nowPlaying,
+    s?s.title:"SongRoute",s?s.artist:"");
+}
+window.onNotificationAction=function(cmd){
+  if(cmd==="play"||cmd==="pause"||cmd==="playpause")doPlayPause();
+  else if(cmd==="next")doSkip();
+  else if(cmd==="previous")doPrev();
+  else if(cmd==="exit"){
+    if(navigating)$("exitNav").click();
+    if(window.Android&&Android.hideLiveNotification)Android.hideLiveNotification();
+  }
+  setTimeout(()=>notifyLive(true),900);
+};
+setInterval(()=>{if(navigating||(spotifyMode&&nowPlaying))notifyLive(false);},15000);
+
+/* ---------- avvio ---------- */
+setTheme(settings.theme);
+document.querySelectorAll("#mapSeg button").forEach(b=>b.classList.toggle("sel",b.dataset.v===settings.mapType));
+setVoice(settings.voice);
+setNotif(notifOn);
+applyOrient(false);
+positionSideBtns();
+updateNowUI();
+renderSongList(null);
+if(localStorage.getItem("aqc_refresh")){
+  spotifyMode=true;
+  $("spotifyState").textContent="Collegato a Spotify. Le canzoni del viaggio sono le tue.";
+  refreshSpotify();connectRemote();
+}
+</script>
+</body>
+</html>
