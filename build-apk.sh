@@ -8,7 +8,7 @@ TOOLS="$HOME/workspace/tools/android-build"
 JDK="$TOOLS/jdk"
 SDK="$TOOLS/sdk"
 BUILD="$APP_DIR/build"
-VERSION="0.27.0"
+VERSION="0.28.0"
 mkdir -p "$BUILD" "$APP_DIR/dist"
 
 if [ ! -x "$JDK/bin/java" ]; then
@@ -53,6 +53,12 @@ fi
 BT="$SDK/build-tools/34.0.0"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
 
+# Client ID da .env.local (mai su GitHub): genera config.js locale
+SPOTIFY_CLIENT_ID=""
+if [ -f "$APP_DIR/.env.local" ]; then
+  SPOTIFY_CLIENT_ID="$(grep -E '^SPOTIFY_CLIENT_ID=' "$APP_DIR/.env.local" | cut -d= -f2- | tr -d ' \r')"
+fi
+printf 'window.SONGROUTE_CONFIG={spotifyClientId:"%s"};\n' "$SPOTIFY_CLIENT_ID" > "$APP_DIR/android/assets/config.js"
 echo "Compilo risorse e manifesto…"
 rm -rf "$BUILD/classes" "$BUILD/dex"
 mkdir -p "$BUILD/classes" "$BUILD/dex"

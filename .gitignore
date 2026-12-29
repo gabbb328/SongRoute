@@ -4,3 +4,5 @@ android/libs/*.aar
 android/libs/*.jar
 *.idsig
 anteprima.png
+.env.local
+android/assets/config.js

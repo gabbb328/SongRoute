@@ -724,7 +724,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.27.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.28.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -806,6 +806,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
   </div>
 </div>
 
+<script src="config.js"></script>
 <script src="vendor/maplibre-gl.js"></script>
 <script>
 "use strict";
@@ -2567,7 +2568,11 @@ async function refreshDevices(){
 /* ---------- Spotify (PKCE) ---------- */
 const REDIRECT="aquattrocanzoni://callback";
 const SCOPES="user-read-currently-playing user-read-playback-state user-modify-playback-state user-top-read user-read-recently-played playlist-read-private playlist-read-collaborative";
-$("clientId").value=localStorage.getItem("aqc_client_id")||"";
+$("clientId").value=localStorage.getItem("aqc_client_id")||
+  (window.SONGROUTE_CONFIG&&window.SONGROUTE_CONFIG.spotifyClientId)||"";
+if(window.SONGROUTE_CONFIG&&window.SONGROUTE_CONFIG.spotifyClientId){
+  $("clientId").style.display="none";
+}
 function randStr(n){const c="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";let s="";for(let i=0;i<n;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
 async function sha256B64Url(text){
   if(window.Android&&Android.sha256Base64Url)return Android.sha256Base64Url(text);
