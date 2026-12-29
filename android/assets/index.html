@@ -724,7 +724,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.28.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.29.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2568,11 +2568,17 @@ async function refreshDevices(){
 /* ---------- Spotify (PKCE) ---------- */
 const REDIRECT="aquattrocanzoni://callback";
 const SCOPES="user-read-currently-playing user-read-playback-state user-modify-playback-state user-top-read user-read-recently-played playlist-read-private playlist-read-collaborative";
-$("clientId").value=localStorage.getItem("aqc_client_id")||
-  (window.SONGROUTE_CONFIG&&window.SONGROUTE_CONFIG.spotifyClientId)||"";
-if(window.SONGROUTE_CONFIG&&window.SONGROUTE_CONFIG.spotifyClientId){
+const CONFIG_CLIENT_ID=(window.SONGROUTE_CONFIG&&window.SONGROUTE_CONFIG.spotifyClientId)||"";
+if(CONFIG_CLIENT_ID){
+  // il Client ID dall'env vince sempre su quello vecchio salvato sul telefono
+  localStorage.setItem("aqc_client_id",CONFIG_CLIENT_ID);
+  $("clientId").value=CONFIG_CLIENT_ID;
   $("clientId").style.display="none";
+}else{
+  $("clientId").value=localStorage.getItem("aqc_client_id")||"";
 }
+function currentClientId(){return CONFIG_CLIENT_ID||$("clientId").value.trim()||
+  localStorage.getItem("aqc_client_id")||"";}
 function randStr(n){const c="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";let s="";for(let i=0;i<n;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
 async function sha256B64Url(text){
   if(window.Android&&Android.sha256Base64Url)return Android.sha256Base64Url(text);
@@ -2583,9 +2589,10 @@ async function sha256B64Url(text){
   return null;
 }
 $("connectSpotify").onclick=async()=>{
-  const cid=$("clientId").value.trim();
+  const cid=currentClientId();
   if(!cid){toast("Incolla prima il Client ID della tua app Spotify.");return;}
   localStorage.setItem("aqc_client_id",cid);
+  ["aqc_access","aqc_refresh","aqc_expires","aqc_verifier"].forEach(k=>localStorage.removeItem(k));
   const verifier=randStr(64);
   localStorage.setItem("aqc_verifier",verifier);
   const challenge=await sha256B64Url(verifier);
@@ -2604,7 +2611,7 @@ window.onSpotifyCallback=async function(code,error){
   if(!code)return;
   try{
     const body=new URLSearchParams({
-      client_id:localStorage.getItem("aqc_client_id")||"",
+      client_id:currentClientId(),
       grant_type:"authorization_code",code:code,redirect_uri:REDIRECT,
       code_verifier:localStorage.getItem("aqc_verifier")||""
     });
@@ -2631,7 +2638,7 @@ async function accessToken(){
   if(tok&&Date.now()<parseInt(localStorage.getItem("aqc_expires")||"0")-60000)return tok;
   const refresh=localStorage.getItem("aqc_refresh");
   if(!refresh)return null;
-  const body=new URLSearchParams({client_id:localStorage.getItem("aqc_client_id")||"",
+  const body=new URLSearchParams({client_id:currentClientId(),
     grant_type:"refresh_token",refresh_token:refresh});
   const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",
     headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body.toString()});
