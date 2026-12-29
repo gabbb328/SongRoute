@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 0.31.6 Widget statico preferiti/indicazioni, nessuna chiamata
 - 0.31.5 Errore 0.31.0 corretto: via aggiornamento widget a ogni destinazione
 - 0.36.0 Rimossi widget e changelog in app (sospetti blocco)
 - 0.35.0 Blocco clic/ricerca corretto
