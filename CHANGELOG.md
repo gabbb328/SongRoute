@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 0.35.0 Blocco clic/ricerca corretto
 - 0.34.0 Anti-blocco tastiera/ricerca
 - 0.33.0 Protezioni anti-crash
 - 0.32.0 Riapertura senza ripartire da zero (singleTask)

@@ -726,6 +726,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
     <div class="sec">
       <h3>Changelog</h3>
       <div class="card" style="font-size:14px;line-height:1.65">
+        <b>0.35.0</b> Blocco clic/ricerca corretto.<br>
         <b>0.34.0</b> Anti-blocco tastiera/ricerca.<br>
         <b>0.33.0</b> Protezioni anti-crash.<br>
         <b>0.32.0</b> Riapertura senza ripartire da zero.<br>
@@ -763,7 +764,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       </div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.34.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.35.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -1716,7 +1717,13 @@ function maneuverText(st){
   if(type==="end of road")return "A fine strada gira "+dir;
   return ("Gira "+dir).trim()+(st.name?" su "+st.name:"");
 }
+let planning=false;
 async function planRoute(){
+  if(!destination||planning)return;
+  planning=true;
+  try{await planRouteInner();}finally{planning=false;}
+}
+async function planRouteInner(){
   if(!destination)return;
   if(!myPos){toast("Aspetto la tua posizione: dai il permesso di localizzazione.");locate(true);return;}
   setStatus("Calcolo il percorso e lo divido in canzoni…");
@@ -1809,11 +1816,7 @@ function updateNavCard(){
   $("navEtaSmall").textContent=destination.name+" è a "+n+(n===1?" canzone":" canzoni")+
     " · "+fmtKm(route.distance);
 }
-function songDur(i){
-  const s=songs[i%songs.length];
-  if(!s)return 200;
-  return (i===0&&s.remaining)?s.remaining:s.duration;
-}
+function songDur(i){const s=songs[i%songs.length];return Math.max(30,(s&&s.duration)||180);}
 let speedFactor=1,lastPosSample=null;
 function updateSpeedFactor(){
   if(!myPos||!navigating)return;
@@ -1849,7 +1852,8 @@ function songSegments(){
       closeCur();
       cur={song:songIdx,walk,pts:[from],startT:t,endT:t};
     }
-    while(segT>0.01){
+    let guard=0;
+    while(segT>0.01&&guard++<500){
       if(segT<=songLeft){
         cur.pts.push(b);t+=segT;songLeft-=segT;segT=0;
       }else{
