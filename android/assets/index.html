@@ -409,6 +409,15 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
 #maptint{position:absolute;inset:0;pointer-events:none;z-index:2;
   background:var(--song);opacity:.13;mix-blend-mode:overlay;
   transition:background .8s ease}
+
+#toast{display:none!important}
+#toastBtn{display:flex;align-items:center;gap:8px;justify-content:center;
+  width:46px;border-radius:999px;padding:0 13px;
+  transition:width .65s cubic-bezier(.34,1.35,.64,1),background .3s,color .3s}
+#toastBtn.open{width:min(78vw,340px);justify-content:flex-start}
+#toastText{font-size:13.5px;font-weight:600;opacity:0;max-width:0;overflow:hidden;
+  text-overflow:ellipsis;transition:opacity .35s ease .12s,max-width .65s cubic-bezier(.34,1.35,.64,1)}
+#toastBtn.open #toastText{opacity:1;max-width:270px}
 </style>
 </head>
 <body data-theme="light">
@@ -510,6 +519,9 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
     <svg class="ic needle" id="orientNeedle"><use href="#i-compass"/></svg></button>
   <button class="iconbtn" id="layersBtn" title="Tipo di mappa"><svg class="ic"><use href="#i-layers"/></svg></button>
   <button class="iconbtn" id="voiceBtn" title="Voce guida"><svg class="ic"><use id="voiceUse" href="#i-volume-off"/></svg></button>
+  <button class="iconbtn" id="toastBtn" title="Ultima notifica"
+    style="align-self:flex-end;overflow:hidden;white-space:nowrap">
+    <svg class="ic" style="flex:none"><use href="#i-info"/></svg><span id="toastText"></span></button>
 </div>
 
 <div id="sheet">
@@ -675,7 +687,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.17.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.18.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -792,14 +804,23 @@ function fmtKm(m){return m<1000?Math.round(m)+" m":(m/1000).toFixed(1).replace("
 function fmtClock(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 function fmtTime(iso){try{return new Date(iso).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});}catch(e){return"";}}
 function setStatus(t){$("status").textContent=t;}
-let toastTimer=null;
+let toastTimer=null,lastToast="";
 function toast(t){
-  const el=$("toast");el.textContent=t;el.style.display="block";
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display="none",5200);
+  lastToast=t;
+  const btn=$("toastBtn");if(!btn)return;
+  $("toastText").textContent=t;
+  btn.classList.add("open");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>btn.classList.remove("open"),3000);
 }
+document.addEventListener("DOMContentLoaded",()=>{
+  const btn=$("toastBtn");
+  if(btn)btn.onclick=()=>{if(lastToast)toast(lastToast);};
+});
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function distM(a,b){const R=6371000,dLat=(b[0]-a[0])*Math.PI/180,dLon=(b[1]-a[1])*Math.PI/180;
-  const h=Math.sin(dLat/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLon/2)**2;
+function distM(a,b){const A=Array.isArray(a)?a:[a.lat,a.lon],B=Array.isArray(b)?b:[b.lat,b.lon];
+  const R=6371000,dLat=(B[0]-A[0])*Math.PI/180,dLon=(B[1]-A[1])*Math.PI/180;
+  const h=Math.sin(dLat/2)**2+Math.cos(A[0]*Math.PI/180)*Math.cos(B[0]*Math.PI/180)*Math.sin(dLon/2)**2;
   return 2*R*Math.asin(Math.sqrt(h));}
 function segmentColor(i){
   if(i===0&&songs[0]&&songs[0].color)return songs[0].color;
@@ -1085,7 +1106,10 @@ async function checkOffRoute(){
     if(offRouteCount>=2){
       offRouteCount=0;rerouting=true;lastReroute=Date.now();
       toast("Hai cambiato strada: ricalcolo il percorso…");
-      speak("Ricalcolo il percorso.",true);
+      if(settings.voice){
+        const n=new Set(songSegments().map(x=>x.song)).size;
+        speak("Ricalcolo il percorso. "+destination.name+" è a "+n+(n===1?" canzone":" canzoni")+".",true);
+      }
       try{await planRoute();}catch(e){}
       rerouting=false;
       updateNavCard();notifyLive(true);
@@ -1590,7 +1614,7 @@ $("startNav").onclick=()=>{
   if(window.Android&&Android.requestNotifications)Android.requestNotifications();
   notifyLive(true);
   const n=new Set(songSegments().map(x=>x.song)).size;
-  speak("Si parte. "+destination.name+" è a "+n+(n===1?" canzone":" canzoni")+".",true);
+  speak(destination.name+" è a "+n+(n===1?" canzone":" canzoni")+".",true);
   startPlaybackQueue();
 };
 function openNavSheet(){
