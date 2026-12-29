@@ -724,7 +724,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.21.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.23.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -1151,6 +1151,10 @@ function setMyPos(lat,lon,center){
     updateNavCard();
   }
   rememberStreet();checkArrival();checkVoiceManeuver();checkOffRoute();
+  updateSpeedFactor();
+  if(navigating&&route&&(!window._lastGray||Date.now()-window._lastGray>6000)){
+    window._lastGray=Date.now();renderRoute();
+  }
 }
 let offRouteCount=0,rerouting=false,lastReroute=0;
 function distToRouteM(){
@@ -1721,6 +1725,24 @@ function songDur(i){
   if(!s)return 200;
   return (i===0&&s.remaining)?s.remaining:s.duration;
 }
+let speedFactor=1,lastPosSample=null;
+function updateSpeedFactor(){
+  if(!myPos||!navigating)return;
+  const now=Date.now();
+  if(lastPosSample&&now-lastPosSample.t>4000){
+    const moved=distM(lastPosSample.pos,[myPos.lat,myPos.lon]);
+    const secs=(now-lastPosSample.t)/1000;
+    const kmh=moved/secs*3.6;
+    const expected={walk:5,bike:16,car:32,moto:32,scooter:26}[travelMode];
+    if(expected&&kmh>0.8){
+      const ratio=Math.max(0.45,Math.min(2.2,kmh/expected));
+      speedFactor=speedFactor*0.65+ratio*0.35;
+    }
+    lastPosSample={pos:[myPos.lat,myPos.lon],t:now};
+  }else if(!lastPosSample){
+    lastPosSample={pos:[myPos.lat,myPos.lon],t:now};
+  }
+}
 function songSegments(){
   if(!route)return[];
   const segs=[];let songIdx=0,songLeft=songDur(0);
@@ -1730,7 +1752,7 @@ function songSegments(){
     cur.endT=t;if(cur.pts.length>1)segs.push(cur);
   };
   for(let i=0;i<route.coords.length-1;i++){
-    let segT=route.segDur[i]||0;
+    let segT=(route.segDur[i]||0)/(travelMode==="transit"?1:speedFactor);
     const walk=!!route.segWalk[i];
     const b=route.coords[i+1];
     let from=route.coords[i];
@@ -1776,9 +1798,11 @@ function renderRoute(){
   $("headline").innerHTML=esc(destination?destination.name:"La destinazione")+
     " è a <span class='n'>"+songCount0+(songCount0===1?" canzone":" canzoni")+"</span>";
   if(!styleReady)return;
+  const elapsedNow=navigating?routeElapsedEstimate():0;
   const features=segs.map(sg=>({
     type:"Feature",
-    properties:{color:segmentColor(sg.song),walk:sg.walk?1:0,
+    properties:{color:(navigating&&sg.endT<=elapsedNow)?"#9aa0a6":segmentColor(sg.song),
+      walk:sg.walk?1:0,done:(navigating&&sg.endT<=elapsedNow)?1:0,
       title:songs[sg.song%songs.length].title},
     geometry:{type:"LineString",coordinates:sg.pts.map(p=>[p[1],p[0]])}
   }));
@@ -1794,7 +1818,8 @@ function renderRoute(){
     map.addLayer({id:"route-line",type:"line",source:"route",
       filter:["==",["get","walk"],0],
       layout:{"line-cap":"round","line-join":"round"},
-      paint:{"line-color":["get","color"],"line-width":7,"line-opacity":0.97}});
+      paint:{"line-color":["get","color"],"line-width":7,
+        "line-opacity":["case",["==",["get","done"],1],0.55,0.97]}});
     // tratti a piedi: linea tratteggiata dello stesso colore
     map.addLayer({id:"route-walk",type:"line",source:"route",
       filter:["==",["get","walk"],1],
