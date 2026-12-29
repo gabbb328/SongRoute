@@ -387,6 +387,28 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
 #npfill{height:100%;background:#fff;border-radius:99px}
 #nptimes{display:flex;justify-content:space-between;font-size:12.5px;opacity:.75;margin-top:7px}
 #npartist{opacity:.72;font-size:19px;margin-top:3px}
+
+/* contrasti corretti in ogni tema: pannelli e testo sempre accoppiati */
+#searchpill,#dirpanel,#favpanel,#results,#turnbanner,#navcard,#musicbar{
+  background:var(--sheet)!important;color:var(--text)!important}
+#searchpill input,#dirpanel input{color:var(--text)!important}
+#dirpanel .dt,#dirpanel .mt,#musicbar #nowTitle{color:var(--text)!important}
+#dirpanel small,#musicbar #nowArtist{color:var(--muted)!important}
+#modetabs{background:var(--sheet2)!important}
+#modetabs button{color:var(--muted)!important}
+#modetabs button.sel{background:var(--song)!important;color:#fff!important}
+#sidebtns .iconbtn{background:var(--sheet)!important;color:var(--text)!important}
+#sidebtns .iconbtn.on{background:var(--accent)!important;color:#fff!important}
+#orientLabel{background:var(--sheet)!important;color:var(--text)!important}
+.chip{background:var(--sheet2)!important;color:var(--text)!important}
+.listrow{color:var(--text)!important}
+.listrow small{color:var(--muted)!important}
+#sheet{background:var(--sheet)!important;color:var(--text)!important}
+.card{background:var(--sheet2)!important;color:var(--text)!important}
+#settingsPage .card{background:var(--sheet)!important}
+#maptint{position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:var(--song);opacity:.13;mix-blend-mode:overlay;
+  transition:background .8s ease}
 </style>
 </head>
 <body data-theme="light">
@@ -436,6 +458,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
 </defs></svg>
 
 <div id="map"></div>
+<div id="maptint"></div>
 
 <div id="topbar">
   <div id="searchpill">
@@ -652,7 +675,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.15.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.16.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
