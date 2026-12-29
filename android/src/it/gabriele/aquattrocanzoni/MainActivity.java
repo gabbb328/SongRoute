@@ -315,7 +315,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             Notification.Builder b;
             if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, CHANNEL_ID);
             else b = new Notification.Builder(this);
-            if (coverBitmap != null) b.setLargeIcon(coverBitmap);
             b.setSmallIcon(android.R.drawable.ic_dialog_map)
                     .setContentTitle(title)
                     .setContentText(text)
@@ -328,13 +327,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
                     .setContentIntent(actionIntent("open", 1))
                     .setProgress(100, Math.max(0, Math.min(100, progress)), false)
-                    .addAction(new Notification.Action.Builder(
-                            playing ? android.R.drawable.ic_media_pause
-                                    : android.R.drawable.ic_media_play,
-                            playing ? "Pausa" : "Play", actionIntent("playpause", 2)).build())
-                    .addAction(new Notification.Action.Builder(
-                            android.R.drawable.ic_media_next, "Avanti",
-                            actionIntent("next", 3)).build())
                     .addAction(new Notification.Action.Builder(
                             android.R.drawable.ic_menu_close_clear_cancel, "Esci",
                             actionIntent("exit", 4)).build());
@@ -365,62 +357,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
     }
 
-    /** Notifica musica separata: seconda Now Bar, con sessione multimediale. */
     private void showMusicNotification(String songTitle, String artist,
                                        int progress, boolean playing) {
-        try {
-            if (mediaSession != null) {
-                mediaSession.setMetadata(new MediaMetadata.Builder()
-                        .putString(MediaMetadata.METADATA_KEY_TITLE, songTitle)
-                        .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                        .putString(MediaMetadata.METADATA_KEY_ALBUM, "SongRoute")
-                        .build());
-                mediaSession.setPlaybackState(new PlaybackState.Builder()
-                        .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
-                                | PlaybackState.ACTION_SKIP_TO_NEXT
-                                | PlaybackState.ACTION_SKIP_TO_PREVIOUS
-                                | PlaybackState.ACTION_STOP)
-                        .setState(playing ? PlaybackState.STATE_PLAYING
-                                : PlaybackState.STATE_PAUSED,
-                                PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
-                        .build());
-            }
-            Notification.Builder b;
-            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, MUSIC_CHANNEL_ID);
-            else b = new Notification.Builder(this);
-            b.setSmallIcon(android.R.drawable.ic_media_play)
-                    .setContentTitle(songTitle)
-                    .setContentText(artist)
-                    .setSubText("SongRoute")
-                    .setOngoing(true)
-                    .setOnlyAlertOnce(true)
-                    .setCategory(Notification.CATEGORY_TRANSPORT)
-                    .setVisibility(Notification.VISIBILITY_PUBLIC)
-                    .setContentIntent(actionIntent("open", 11))
-                    .setProgress(100, Math.max(0, Math.min(100, progress)), false)
-                    .addAction(new Notification.Action.Builder(
-                            android.R.drawable.ic_media_previous, "Indietro",
-                            actionIntent("previous", 12)).build())
-                    .addAction(new Notification.Action.Builder(
-                            playing ? android.R.drawable.ic_media_pause
-                                    : android.R.drawable.ic_media_play,
-                            playing ? "Pausa" : "Play", actionIntent("playpause", 13)).build())
-                    .addAction(new Notification.Action.Builder(
-                            android.R.drawable.ic_media_next, "Avanti",
-                            actionIntent("next", 14)).build());
-            if (mediaSession != null) {
-                b.setStyle(new Notification.MediaStyle()
-                        .setMediaSession(mediaSession.getSessionToken())
-                        .setShowActionsInCompactView(0, 1, 2));
-            }
-            Bundle extras = new Bundle();
-            extras.putBoolean("android.requestPromotedOngoing", true);
-            b.addExtras(extras);
-            if (notificationManager != null) {
-                notificationManager.notify(MUSIC_NOTIF_ID, b.build());
-            }
-        } catch (Exception ignored) {
-        }
+        // musica gestita da Spotify: nessuna notifica musica SongRoute
+        hideMusicNotification();
     }
 
     private void hideMusicNotification() {
@@ -625,6 +565,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         @JavascriptInterface
         public void hideMusicNotification() {
             runOnUiThread(() -> MainActivity.this.hideMusicNotification());
+        }
+
+        @JavascriptInterface
+        public void updateWidget(final String title, final String sub) {
+            runOnUiThread(() -> {
+                getSharedPreferences("songroute", MODE_PRIVATE).edit()
+                        .putString("widget_title", title)
+                        .putString("widget_sub", sub).apply();
+                SongRouteWidget.refresh(MainActivity.this);
+            });
         }
 
         @JavascriptInterface

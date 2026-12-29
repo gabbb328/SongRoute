@@ -1,0 +1,33 @@
+# Changelog SongRoute
+
+- 0.31.0 Now Bar solo indicazioni, widget Android, changelog in impostazioni, Release GitHub
+- 0.30.0 Elimina preferiti tenendo premuto, priorita sezioni, tastiera fissa
+- 0.29.0 Collegamento Spotify pulito
+- 0.28.0 Client ID da env locale, mai su GitHub
+- 0.27.0 Errore Spotify 403 spiegato
+- 0.26.0 Spotify gratis supportato
+- 0.25.0 Live Update per Now Bar
+- 0.24.0 Tocco mappa: segnaposto, negozi e orari
+- 0.23.0 Strada percorsa grigia, fine canzone precisa
+- 0.22.0 Precisione velocita e attese
+- 0.21.0 Coda trascinabile, pannelli Now Playing
+- 0.20.0 Bottone messaggi e conteggio playlist corretti
+- 0.19.0 Voci e stili guida
+- 0.18.0 Voce avvio e bottone messaggi laterale
+- 0.17.0 Una sola notifica indicazioni
+- 0.16.0 Contrasti temi e mappa tinta canzone
+- 0.15.0 Fino a 200 canzoni, ricalcolo fuori percorso
+- 0.14.0 Animazioni iOS, icona a tema, coda verificata
+- 0.13.0 Viaggi lunghi: traccia semplificata
+- 0.12.0 Percorsi veri Valhalla, moto e scooter
+- 0.11.0 Now Playing stile Harmony Hub, coda modificabile
+- 0.10.0 Musica sul telefono, playlist Spotify
+- 0.9.0 Preferiti con cerca luogo, icona e colore
+- 0.8.0 Icona percorso colorato, coda vera Spotify
+- 0.7.0 Stile Apple del video
+- 0.6.0 Tendina indicazioni, playlist impostazioni
+- 0.5.0 Notifiche live, correzioni video
+- 0.4.0 Navigazione lungo tutto, Spotify App Remote
+- 0.3.0 SongRoute: preferiti, mezzi, testi, info luogo
+- 0.2.0 Stile Apple, mappa 3D, temi
+- 0.1.0 A Quattro Canzoni: percorso in canzoni
