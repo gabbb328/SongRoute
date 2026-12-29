@@ -418,6 +418,12 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
 #toastText{font-size:13.5px;font-weight:600;opacity:0;max-width:0;overflow:hidden;
   text-overflow:ellipsis;transition:opacity .35s ease .12s,max-width .65s cubic-bezier(.34,1.35,.64,1)}
 #toastBtn.open #toastText{opacity:1;max-width:270px}
+
+#sidebtns{align-items:flex-end}
+#toastBtn{height:auto;min-height:46px}
+#toastBtn.open{width:min(82vw,360px)}
+#toastText{white-space:normal;line-height:1.3;text-align:left}
+#toastBtn.open #toastText{max-width:300px}
 </style>
 </head>
 <body data-theme="light">
@@ -707,7 +713,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.19.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.20.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
