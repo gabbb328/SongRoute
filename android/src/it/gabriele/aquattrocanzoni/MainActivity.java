@@ -184,6 +184,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void handleIntent(Intent intent) {
         if (intent == null) return;
+        String favorite = intent.getStringExtra("favorite");
+        if (favorite != null && webView != null) {
+            webView.postDelayed(() -> webView.evaluateJavascript(
+                    "window.openFavoriteByName&&openFavoriteByName('"
+                            + favorite.replace("'", "") + "')", null), 1200);
+        }
         String cmd = intent.getStringExtra("cmd");
         if (cmd != null && !"open".equals(cmd)) {
             js("window.onNotificationAction && window.onNotificationAction('"

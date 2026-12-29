@@ -14,12 +14,31 @@
         android:textColor="#FFFFFF"
         android:textSize="18sp"
         android:textStyle="bold" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/widget_casa"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Casa" />
+        <Button
+            android:id="@+id/widget_scuola"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="Scuola" />
+    </LinearLayout>
     <TextView
         android:id="@+id/widget_sub"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Casa · Scuola · Luoghi salvati&#10;Gira a destra · Gira a sinistra · Dritto"
+        android:text="Tocca un preferito: SongRoute mette la strada"
         android:textColor="#D8F3DC"
-        android:textSize="14sp" />
+        android:textSize="13sp" />
 </LinearLayout>
