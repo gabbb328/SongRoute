@@ -529,6 +529,16 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
     <label for="arriveBy">Arrivo entro</label>
     <input type="datetime-local" id="arriveBy">
   </div>
+  <div id="routeOptions" style="display:flex;gap:10px;margin:10px 0">
+    <button id="optShort" style="flex:1;padding:14px;border-radius:18px;border:2px solid #ff0000;background:#212121;color:#fff;text-align:left">
+      <b style="font-size:16px">Strada corta</b><br>
+      <span style="color:#aaa;font-size:13px">Arrivi prima, meno canzoni</span>
+    </button>
+    <button id="optLong" style="flex:1;padding:14px;border-radius:18px;border:2px solid #444;background:#212121;color:#fff;text-align:left">
+      <b style="font-size:16px">Strada lunga</b><br>
+      <span style="color:#aaa;font-size:13px">+1 canzone, goditela</span>
+    </button>
+  </div>
   <div id="startrow">
     <button class="btn primary" id="startNav"><svg class="ic"><use href="#i-nav"/></svg>Avvia la navigazione</button>
   </div>
@@ -736,7 +746,7 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.31.8 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.31.9 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2103,6 +2113,13 @@ function checkVoiceManeuver(){
   }
   renderManeuver();
 }
+let routeLong=false;
+function paintRouteOptions(){
+  $("optShort").style.borderColor=routeLong?"#444":"#ff0000";
+  $("optLong").style.borderColor=routeLong?"#ff0000":"#444";
+}
+$("optShort").onclick=()=>{routeLong=false;paintRouteOptions();planRoute();};
+$("optLong").onclick=()=>{routeLong=true;paintRouteOptions();$("longWay").click();};
 $("longWay").onclick=async()=>{
   if(!route||!destination){toast("Prima imposta una destinazione, poi allunghiamo la strada di una canzone.");return;}
   if(travelMode!=="car"){toast("La strada lunga vale in auto: cambia mezzo in Auto.");return;}
