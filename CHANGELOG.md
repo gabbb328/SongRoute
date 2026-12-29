@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 0.36.0 Rimossi widget e changelog in app (sospetti blocco)
 - 0.35.0 Blocco clic/ricerca corretto
 - 0.34.0 Anti-blocco tastiera/ricerca
 - 0.33.0 Protezioni anti-crash

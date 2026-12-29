@@ -8,7 +8,7 @@ TOOLS="$HOME/workspace/tools/android-build"
 JDK="$TOOLS/jdk"
 SDK="$TOOLS/sdk"
 BUILD="$APP_DIR/build"
-VERSION="0.35.0"
+VERSION="0.36.0"
 mkdir -p "$BUILD" "$APP_DIR/dist"
 
 if [ ! -x "$JDK/bin/java" ]; then
