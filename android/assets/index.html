@@ -760,7 +760,7 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.31.11 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.31.12 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2155,28 +2155,32 @@ $("optLong").onclick=()=>{
 };
 paintLongLabel();
 $("longWay").onclick=async()=>{
-  if(!route||!destination){toast("Prima imposta una destinazione, poi allunghiamo la strada di una canzone.");return;}
+  if(!route||!destination){toast("Prima imposta una destinazione, poi allunghiamo la strada.");return;}
   if(travelMode!=="car"){toast("La strada lunga vale in auto: cambia mezzo in Auto.");return;}
-  const alts=(window._altRoutes||[]).slice(1);
-  const better=alts.find(r=>r.duration>route.duration+longSongs*120);
-  if(better){route=better;spokenSteps=new Set();renderRoute();renderDirections();fitRoute();
-    toast("Strada lunga scelta: circa "+fmtMin(route.duration)+", una canzone in più.");
-    speak("Strada lunga: una canzone in più.");return;}
-  toast("Cerco una deviazione da una canzone in più…");
+  // criterio sensato: durata obiettivo = percorso corto + canzoni scelte,
+  // si sceglie il candidato piu' vicino all'obiettivo, senza esagerare
+  const avgSong=songs.reduce((a,x)=>a+Math.max(30,x.duration||180),0)/Math.max(1,songs.length);
+  const target=route.duration+longSongs*avgSong;
+  const candidates=[...(window._altRoutes||[]).slice(1)];
+  toast("Cerco la strada da +"+longSongs+" canzoni…");
   const a=myPos,b=destination;
   const mx=(a.lat+b.lat)/2,my=(a.lon+b.lon)/2;
   const dx=b.lat-a.lat,dy=b.lon-a.lon;
-  for(const k of[0.18,0.3,0.45,0.6,0.8,1.0,-0.18,-0.3,-0.45,-0.6]){
+  for(const k of[0.12,0.2,0.3,0.45,0.6,0.8,-0.12,-0.2,-0.3,-0.45]){
     const wp={lat:mx-dy*k,lon:my+dx*k};
     try{
       const routes=await fetchOsrm([myPos,wp,destination],"driving",false);
-      if(routes[0].duration>route.duration+longSongs*100){
-        route=routes[0];spokenSteps=new Set();renderRoute();renderDirections();fitRoute();
-        toast("Deviazione trovata: circa "+fmtMin(route.duration)+". Una canzone in più.");
-        speak("Deviazione trovata: una canzone in più.");
-        return;
-      }
+      if(routes[0])candidates.push(routes[0]);
     }catch(e){}
+  }
+  const sensible=candidates
+    .filter(r=>r.duration>route.duration+60&&r.duration<target+avgSong)
+    .sort((x,y)=>Math.abs(x.duration-target)-Math.abs(y.duration-target))[0];
+  if(sensible){
+    route=sensible;spokenSteps=new Set();renderRoute();renderDirections();fitRoute();
+    toast("Strada lunga scelta: circa "+fmtMin(route.duration)+", +"+longSongs+" canzoni.");
+    speak("Strada lunga: "+longSongs+" canzoni in più.");
+    return;
   }
   toast("Non ho trovato una strada più lunga sensata da qui.");
 };

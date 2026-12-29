@@ -6,7 +6,7 @@ Apple Maps and Apple Music?”, ma con **Spotify** al posto di Apple Music.
 Invece di “casa è a 12 minuti”, dice **“casa è a quattro canzoni”**:
 ogni canzone è un tratto colorato della strada sulla mappa.
 
-## Cosa fa (v0.31.11)
+## Cosa fa (v0.31.12)
 
 - Cerca una destinazione (OpenStreetMap/Nominatim) e calcola il percorso
   in auto (OSRM), diviso in tratti colorati uno per canzone, in base alla
@@ -256,6 +256,10 @@ ogni canzone è un tratto colorato della strada sulla mappa.
 - v0.31.11: strada lunga fino a +10 canzoni, numero sul bottone e
   ricordato.
 
+
+- v0.31.12: strada lunga scelta con criterio sensato, piu' vicina
+  all'obiettivo canzoni senza esagerare.
+
 ## Collegare Spotify (una volta sola)
 
 L’app usa il login Spotify PKCE: nessun segreto dentro l’APK.
@@ -274,7 +278,7 @@ Il Client ID non è una password e resta salvato solo sul telefono.
 
 ## Installare l’APK
 
-`dist/SongRoute-0.31.11.apk` — Android 8.0+ (minSdk 26).
+`dist/SongRoute-0.31.12.apk` — Android 8.0+ (minSdk 26).
 Al primo avvio Android chiederà di consentire l’installazione da questa
 fonte e il permesso di posizione (serve per partire da dove sei).
 
