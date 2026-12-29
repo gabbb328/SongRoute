@@ -205,7 +205,8 @@ ogni canzone è un tratto colorato della strada sulla mappa.
 
 
 - v0.30.0: elimina preferiti tenendo premuto dalla schermata
-  principale; sezioni con priorita': aprirne una chiude le altre.
+  principale; sezioni con priorita': aprirne una chiude le altre; tastiera
+  aperta non sposta l'app (adjustNothing).
 
 ## Collegare Spotify (una volta sola)
 
