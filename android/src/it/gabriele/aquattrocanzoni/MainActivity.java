@@ -58,6 +58,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private MediaSession mediaSession;
     private NotificationManager notificationManager;
     private static final String CHANNEL_ID = "songroute_live";
+    private static final String MUSIC_CHANNEL_ID = "songroute_music";
     private static final int NOTIF_ID = 4711;
     private static final int MUSIC_NOTIF_ID = 4712;
 
@@ -223,12 +224,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26 && notificationManager != null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID,
-                    "Navigazione e musica", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Indicazioni SongRoute e canzone in riproduzione");
-            ch.setSound(null, null);
-            ch.enableVibration(false);
-            notificationManager.createNotificationChannel(ch);
+            // due canali separati: navigazione e musica, due Now Bar
+            NotificationChannel nav = new NotificationChannel(CHANNEL_ID,
+                    "Indicazioni navigazione", NotificationManager.IMPORTANCE_HIGH);
+            nav.setDescription("Prossima svolta, minuti e canzoni mancanti");
+            nav.setSound(null, null);
+            nav.enableVibration(false);
+            nav.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            notificationManager.createNotificationChannel(nav);
+            NotificationChannel mus = new NotificationChannel(MUSIC_CHANNEL_ID,
+                    "Musica in riproduzione", NotificationManager.IMPORTANCE_HIGH);
+            mus.setDescription("Canzone Spotify con play, pausa e salta");
+            mus.setSound(null, null);
+            mus.enableVibration(false);
+            mus.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            notificationManager.createNotificationChannel(mus);
         }
     }
 
@@ -338,13 +348,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         .build());
             }
             Notification.Builder b;
-            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, CHANNEL_ID);
+            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, MUSIC_CHANNEL_ID);
             else b = new Notification.Builder(this);
             b.setSmallIcon(android.R.drawable.ic_media_play)
                     .setContentTitle(songTitle)
                     .setContentText(artist)
                     .setSubText("SongRoute")
-                    .setOngoing(playing)
+                    .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .setCategory(Notification.CATEGORY_TRANSPORT)
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -510,8 +520,23 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(
                         "android.permission.POST_NOTIFICATIONS")
                         != PackageManager.PERMISSION_GRANTED) {
-                    requestPermissions(new String[]{
-                            "android.permission.POST_NOTIFICATIONS"}, 43);
+                    if (shouldShowRequestPermissionRationale(
+                            "android.permission.POST_NOTIFICATIONS")) {
+                        requestPermissions(new String[]{
+                                "android.permission.POST_NOTIFICATIONS"}, 43);
+                    } else {
+                        // permesso gia' negato: apri le impostazioni notifiche dell'app
+                        try {
+                            Intent i = new Intent(
+                                    "android.settings.APP_NOTIFICATION_SETTINGS");
+                            i.putExtra("android.provider.extra.APP_PACKAGE",
+                                    getPackageName());
+                            startActivity(i);
+                        } catch (Exception e) {
+                            requestPermissions(new String[]{
+                                    "android.permission.POST_NOTIFICATIONS"}, 43);
+                        }
+                    }
                 }
             });
         }
