@@ -724,7 +724,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.26.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.27.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2642,7 +2642,10 @@ async function spotifyApi(path,method,bodyObj){
   const r=await fetch("https://api.spotify.com/v1"+path,opts);
   if(r.status===204)return null;
   const data=await r.json().catch(()=>null);
-  if(!r.ok)throw new Error((data&&data.error&&data.error.message)||("HTTP "+r.status));
+  if(!r.ok){
+    if(r.status===403)throw new Error("account non autorizzato nella tua app Spotify: aggiungilo in User Management nella dashboard Spotify");
+    throw new Error((data&&data.error&&data.error.message)||("HTTP "+r.status));
+  }
   return data;
 }
 function trackToSong(t,remainingSec){
