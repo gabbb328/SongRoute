@@ -724,7 +724,7 @@ button:active,.chip:active,.iconbtn:active{transform:scale(.93)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.25.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.26.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2364,6 +2364,17 @@ function connectRemote(){
   const cid=localStorage.getItem("aqc_client_id");
   if(cid&&window.Android&&Android.connectSpotifyRemote)Android.connectSpotifyRemote(cid);
 }
+let spotifyFree=false;
+async function detectSpotifyPlan(){
+  try{
+    const me=await spotifyApi("/me");
+    spotifyFree=!!(me&&me.product&&me.product!=="premium");
+    if(spotifyFree){
+      $("deviceState").textContent="Spotify gratis: SongRoute segue la canzone che suona e calcola strada e canzoni. Play e skip li fai da Spotify, qui si aggiorna tutto da solo.";
+      toast("Spotify gratis attivo: fai partire la musica da Spotify, SongRoute segue tutto.");
+    }
+  }catch(e){}
+}
 async function spotifyControl(action){
   if(remoteReady&&window.Android&&Android.spotifyRemote){
     const cur=songs[nowIndex%songs.length];
@@ -2394,6 +2405,10 @@ async function spotifyControl(action){
 }
 async function startPlaybackQueue(){
   if(!spotifyMode)return;
+  if(spotifyFree){
+    toast("Spotify gratis: fai partire la playlist da Spotify, SongRoute segue canzoni e strada in tempo reale.");
+    return;
+  }
   const playable=songs.filter(x=>x.id).slice(0,200);
   if(!playable.length)return;
   // tante canzoni: le mette tutte in una volta sul telefono via internet
@@ -2452,6 +2467,11 @@ async function startPlaybackQueue(){
   toast("Non riesco a far partire Spotify da qui: controlla che sia installato e Premium, poi tocca play.");
 }
 async function doSkip(){
+  if(spotifyMode&&spotifyFree){
+    toast("Con Spotify gratis lo skip si fa da Spotify: SongRoute si aggiorna da solo appena cambia canzone.");
+    if(window.Android&&Android.openExternal)Android.openExternal("spotify://");
+    return;
+  }
   if(spotifyMode){
     const before=lastTrackId;
     const nextSong=songs[1]||songs[0];
@@ -2492,6 +2512,11 @@ async function doPrev(){
   if(route)renderRoute();else renderSongList(null);
 }
 async function doPlayPause(){
+  if(spotifyMode&&spotifyFree){
+    toast("Con Spotify gratis premi play da Spotify: SongRoute segue la canzone e la strada.");
+    if(window.Android&&Android.openExternal)Android.openExternal("spotify://");
+    return;
+  }
   if(spotifyMode){
     const ok=await spotifyControl(nowPlaying?"pause":"play");
     if(ok)setTimeout(refreshSpotify,700);
@@ -2586,7 +2611,7 @@ window.onSpotifyCallback=async function(code,error){
     $("spotifyState").textContent="Collegato a Spotify. Le canzoni del viaggio sono le tue.";
     await refreshSpotify();connectRemote();await refreshDevices();
     toast("Spotify collegato. Se non si sente niente, apri Spotify e premi play una volta.");
-    speak("Spotify collegato.");
+    speak("Spotify collegato.");detectSpotifyPlan();
   }catch(e){
     toast("Collegamento non completato: controlla il redirect "+REDIRECT+" nella tua app Spotify, poi riprova.");
   }
