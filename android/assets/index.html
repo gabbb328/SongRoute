@@ -379,6 +379,7 @@ body[data-theme="dark"] #navcard{background:rgba(28,28,30,.94)}
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6l8.5 6L6 18V6zm9.5 0H18v12h-2.5z"/></symbol>
 <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6l-8.5 6L18 18V6zM6 6h2.5v12H6z"/></symbol>
 <symbol id="i-music" viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V4h-6z"/></symbol>
+<symbol id="i-moto" viewBox="0 0 24 24"><path d="M5.5 16.5a2.8 2.8 0 1 0 0 .001zM18.5 16.5a2.8 2.8 0 1 0 0 .001zM5.5 13.7 9 9h3l2.5 4.5M14 9l1.8-3h2.2M9 13.7h4.5M5.5 16.5h.01M18.5 16.5h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6h13v2H4zm0 5h13v2H4zm0 5h9v2H4zm13-1 6 3.5-6 3.5z"/></symbol>
 <symbol id="i-playlist" viewBox="0 0 24 24"><path d="M4 5h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm14-6v9.2a3.2 3.2 0 1 1-2-2.95V6h6v2h-4z"/></symbol>
 <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 5h10v2H4zm0 5h13v2H4zm0 5h7v2H4z"/></symbol>
@@ -418,11 +419,13 @@ body[data-theme="dark"] #navcard{background:rgba(28,28,30,.94)}
     <div class="dt" id="destName">Destinazione</div>
     <button class="iconbtn" id="closeDir" title="Chiudi indicazioni"><svg class="ic"><use href="#i-close"/></svg></button>
   </div>
-  <div id="modetabs">
-    <button data-mode="car"><svg class="ic"><use href="#i-car"/></svg><span class="mt" id="mt-car">Auto</span></button>
-    <button data-mode="transit"><svg class="ic"><use href="#i-transit"/></svg><span class="mt" id="mt-transit">Treno / Pullman</span></button>
-    <button data-mode="walk"><svg class="ic"><use href="#i-walk"/></svg><span class="mt" id="mt-walk">A piedi</span></button>
-    <button data-mode="bike"><svg class="ic"><use href="#i-bike"/></svg><span class="mt" id="mt-bike">Bici</span></button>
+  <div id="modetabs" style="overflow-x:auto">
+    <button data-mode="car" style="min-width:64px"><svg class="ic"><use href="#i-car"/></svg><span class="mt" id="mt-car">Auto</span></button>
+    <button data-mode="moto" style="min-width:64px"><svg class="ic"><use href="#i-moto"/></svg><span class="mt" id="mt-moto">Moto</span></button>
+    <button data-mode="scooter" style="min-width:72px"><svg class="ic"><use href="#i-moto"/></svg><span class="mt" id="mt-scooter">Scooter</span></button>
+    <button data-mode="transit" style="min-width:92px"><svg class="ic"><use href="#i-transit"/></svg><span class="mt" id="mt-transit">Treno / Pullman</span></button>
+    <button data-mode="walk" style="min-width:64px"><svg class="ic"><use href="#i-walk"/></svg><span class="mt" id="mt-walk">A piedi</span></button>
+    <button data-mode="bike" style="min-width:64px"><svg class="ic"><use href="#i-bike"/></svg><span class="mt" id="mt-bike">Bici</span></button>
   </div>
   <div id="daterow">
     <label for="departAt">Partenza</label>
@@ -611,7 +614,7 @@ body[data-theme="dark"] #navcard{background:rgba(28,28,30,.94)}
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.11.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.12.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -1316,6 +1319,45 @@ async function fetchOsrm(points,profile,alternatives){
       duration:rt.duration,distance:rt.distance,steps,legs:null,mode:travelMode});
   });
 }
+function decodePolyline6(str){
+  let index=0,lat=0,lon=0;const coords=[];
+  while(index<str.length){
+    let shift=0,result=0,b;
+    do{b=str.charCodeAt(index++)-63;result|=(b&31)<<shift;shift+=5;}while(b>=32);
+    lat+=((result&1)?~(result>>1):(result>>1));
+    shift=0;result=0;
+    do{b=str.charCodeAt(index++)-63;result|=(b&31)<<shift;shift+=5;}while(b>=32);
+    lon+=((result&1)?~(result>>1):(result>>1));
+    coords.push([lat/1e6,lon/1e6]);
+  }
+  return coords;
+}
+async function fetchValhalla(mode){
+  const costing={car:"auto",moto:"motorcycle",scooter:"motor_scooter",
+    walk:"pedestrian",bike:"bicycle"}[mode];
+  const r=await fetch("https://valhalla1.openstreetmap.de/route",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      locations:[{lat:myPos.lat,lon:myPos.lon},{lat:destination.lat,lon:destination.lon}],
+      costing,units:"kilometers",language:"it-IT",
+      directions_options:{units:"kilometers",language:"it-IT"}})});
+  const data=await r.json();
+  const leg=data&&data.trip&&data.trip.legs&&data.trip.legs[0];
+  if(!leg)throw new Error("no route");
+  const coords=decodePolyline6(leg.shape);
+  const duration=leg.summary.time,distance=leg.summary.length*1000;
+  const lens=[];let tot=0;
+  for(let i=0;i<coords.length-1;i++){const d=distM(coords[i],coords[i+1]);lens.push(d);tot+=d;}
+  const segDur=lens.map(d=>tot?duration*d/tot:0);
+  let t=0;const steps=(leg.maneuvers||[]).map(m=>{
+    const step={t,txt:m.instruction||"",arrow:"↑",
+      dist:(m.length||0)*1000,dur:m.time||0};
+    t+=m.time||0;return step;
+  });
+  return finishRoute({coords,segDur,
+    segWalk:segDur.map(()=>mode==="walk"),
+    duration,distance,steps,legs:null,mode});
+}
 async function fetchTransit(){
   const depart=$("departAt").value,arrive=$("arriveBy").value;
   let time,arriveBy=false;
@@ -1399,9 +1441,14 @@ async function planRoute(){
     if(travelMode==="transit"){
       route=await fetchTransit();window._altRoutes=[route];
     }else{
-      const profile={car:"driving",walk:"foot",bike:"bike"}[travelMode];
-      const routes=await fetchOsrm([myPos,destination],profile,travelMode==="car");
-      route=routes[0];window._altRoutes=routes;
+      try{
+        route=await fetchValhalla(travelMode);
+        window._altRoutes=[route];
+      }catch(e){
+        if(travelMode!=="car")throw e;
+        const routes=await fetchOsrm([myPos,destination],"driving",true);
+        route=routes[0];window._altRoutes=routes;
+      }
     }
     spokenSteps=new Set();
     renderRoute();fitRoute();renderDirections();
