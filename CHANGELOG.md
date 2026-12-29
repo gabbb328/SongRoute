@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 0.31.8 Stile Google Maps + YouTube Music
 - 0.31.7 Bottone Changelog con download versioni, widget solo preferiti
 - 0.31.6 Widget statico preferiti/indicazioni, nessuna chiamata
 - 0.31.5 Errore 0.31.0 corretto: via aggiornamento widget a ogni destinazione
