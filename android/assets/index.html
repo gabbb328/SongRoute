@@ -89,6 +89,8 @@ body.navmode #sidebtns{top:calc(env(safe-area-inset-top,0px) + 118px)!important}
   border-radius:20px;box-shadow:var(--shadow);padding:13px 16px;display:none;align-items:center;gap:12px;
   bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 body.navmode #navcard{display:flex}
+body.navmode.navsheet #sheet{display:flex!important;z-index:45}
+#turnbanner{cursor:pointer}
 #navEta{flex:1;min-width:0}
 #navEta b{font-size:21px;display:block}
 #navEta small{color:var(--muted);font-size:13.5px}
@@ -492,6 +494,14 @@ code{background:rgba(127,127,127,.18);border-radius:6px;padding:1px 6px;word-bre
           <button class="btn green" id="connectSpotify">Collega Spotify</button>
           <button class="btn" id="disconnectSpotify">Scollega</button>
         </div>
+        <label style="display:block;margin-top:14px;font-size:13.5px;color:var(--muted);font-weight:650">
+          Playlist da usare per il viaggio</label>
+        <select id="playlistSel" class="field" style="width:100%;background:var(--sheet2);border:0;
+          color:var(--text);border-radius:14px;padding:13px;font-size:15px;margin:8px 0;font-family:inherit">
+          <option value="">Coda Spotify e più ascoltate</option>
+        </select>
+        <div style="color:var(--muted);font-size:13px;line-height:1.45">
+          Le canzoni in coda su Spotify vengono sempre prima; poi SongRoute continua con questa playlist.</div>
         <div class="row" style="margin-top:9px">
           <button class="btn" id="playHere"><svg class="ic sm"><use href="#i-devices"/></svg>Fai suonare su questo telefono</button>
         </div>
@@ -522,7 +532,7 @@ code{background:rgba(127,127,127,.18);border-radius:6px;padding:1px 6px;word-bre
       <div class="card" id="favManage"></div>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.5.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.6.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -807,7 +817,7 @@ function positionSideBtns(){
 function openPage(id){$(id).classList.add("open");}
 function closePage(id){$(id).classList.remove("open");}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closePage(b.dataset.close));
-$("settingsBtn").onclick=()=>{renderFavManage();refreshDevices();openPage("settingsPage");};
+$("settingsBtn").onclick=()=>{renderFavManage();refreshDevices();loadPlaylists();openPage("settingsPage");};
 $("openSettings2").onclick=()=>$("settingsBtn").click();
 
 /* ---------- voce guida ---------- */
@@ -1245,7 +1255,22 @@ $("startNav").onclick=()=>{
   const n=new Set(songSegments().map(x=>x.song)).size;
   speak("Si parte. "+destination.name+" è a "+n+(n===1?" canzone":" canzoni")+".",true);
 };
+function openNavSheet(){
+  if(!navigating)return;
+  document.body.classList.add("navsheet");
+  expandSheet(2);
+  renderDirections();
+  setTimeout(()=>$("directionsSec").scrollIntoView({behavior:"smooth"}),80);
+}
+function closeNavSheet(){
+  document.body.classList.remove("navsheet");
+  expandSheet(0);
+}
+$("turnbanner").onclick=openNavSheet;
+$("navEta").onclick=openNavSheet;
+$("sheethead").addEventListener("dblclick",closeNavSheet);
 $("exitNav").onclick=()=>{
+  closeNavSheet();
   navigating=false;
   document.body.classList.remove("navmode");
   $("turnbanner").style.display="none";
@@ -1976,21 +2001,36 @@ async function refreshSpotify(){
       nowPlaying=!!cur.is_playing;
       nowProgressMs=cur.progress_ms||0;progressAt=Date.now();
       const remain=Math.max(20,Math.round(((cur.item.duration_ms||0)-nowProgressMs)/1000));
+      let queueTracks=[];
+      try{
+        const q=await spotifyApi("/me/player/queue");
+        queueTracks=(q&&q.queue)||[];
+      }catch(e){}
+      const queueSig=cur.item.id+"|"+queueTracks.map(t=>t.id).join(",");
       const sameTrack=cur.item.id===lastTrackId&&songs[0]&&songs[0].id===cur.item.id;
-      if(sameTrack){
-        // stessa canzone: aggiorna solo il tempo, la strada non si muove
+      if(sameTrack&&queueSig===window._queueSig){
+        // stessa canzone e stessa coda: aggiorna solo il tempo
         songs[0].remaining=remain;
         updateNowUI();rememberStreet();
         return;
       }
+      window._queueSig=queueSig;
       let list=[trackToSong(cur.item,remain)];
-      try{
-        const q=await spotifyApi("/me/player/queue");
-        (q&&q.queue||[]).forEach(t=>list.push(trackToSong(t)));
-      }catch(e){}
+      queueTracks.forEach(t=>list.push(trackToSong(t)));
       // riempi la linea del tempo finche' copre tutto il viaggio
       const need=(route?route.duration:1800)+600;
       const total=()=>list.reduce((a,x,i)=>a+(i===0?(x.remaining||x.duration):x.duration),0);
+      const chosenPlaylist=localStorage.getItem("aqc_playlist_id");
+      if(total()<need&&chosenPlaylist){
+        try{
+          const pl=await spotifyApi("/playlists/"+chosenPlaylist+"/tracks?limit=100");
+          for(const item of (pl&&pl.items||[])){
+            const t=item.track;
+            if(!t||total()>=need||list.length>=40)break;
+            if(!list.some(x=>x.id===t.id))list.push(trackToSong(t));
+          }
+        }catch(e){}
+      }
       if(total()<need){
         try{
           const top=await spotifyApi("/me/top/tracks?limit=50&time_range=short_term");
@@ -2031,7 +2071,32 @@ $("disconnectSpotify").onclick=()=>{
   $("deviceState").textContent="";
   if(route)renderRoute();else renderSongList(null);
 };
-setInterval(()=>{if(spotifyMode&&!simulating)refreshSpotify();},15000);
+setInterval(()=>{if(spotifyMode&&!simulating)refreshSpotify();},7000);
+
+/* playlist Spotify scelte da Gabriele */
+async function loadPlaylists(){
+  const sel=$("playlistSel");
+  if(!spotifyMode){sel.innerHTML='<option value="">Collega Spotify per scegliere la playlist</option>';return;}
+  try{
+    const data=await spotifyApi("/me/playlists?limit=50");
+    const chosen=localStorage.getItem("aqc_playlist_id")||"";
+    sel.innerHTML='<option value="">Coda Spotify e più ascoltate</option>'+
+      (data.items||[]).map(pl=>'<option value="'+pl.id+'"'+
+        (pl.id===chosen?" selected":"")+'>'+esc(pl.name)+
+        ' ('+((pl.tracks&&pl.tracks.total)||0)+' canzoni)</option>').join("");
+  }catch(e){
+    sel.innerHTML='<option value="">Playlist non leggibili ora</option>';
+  }
+}
+$("playlistSel").onchange=()=>{
+  const id=$("playlistSel").value;
+  if(id)localStorage.setItem("aqc_playlist_id",id);
+  else localStorage.removeItem("aqc_playlist_id");
+  window._queueSig=null;lastTrackId=null;
+  refreshSpotify();
+  toast(id?"Playlist del viaggio aggiornata: la strada si ricalcola subito."
+          :"Uso la coda Spotify e le più ascoltate.");
+};
 
 /* ---------- notifiche live / Now Bar ---------- */
 let notifOn=localStorage.getItem("aqc_notif")!=="0";
@@ -2039,7 +2104,10 @@ function setNotif(on){
   notifOn=on;localStorage.setItem("aqc_notif",on?"1":"0");
   $("notifSwitch").classList.toggle("on",on);
   if(on&&window.Android&&Android.requestNotifications)Android.requestNotifications();
-  if(!on&&window.Android&&Android.hideLiveNotification)Android.hideLiveNotification();
+  if(!on&&window.Android){
+    if(Android.hideLiveNotification)Android.hideLiveNotification();
+    if(Android.hideMusicNotification)Android.hideMusicNotification();
+  }
   if(on)notifyLive(true);
 }
 $("notifSwitch").onclick=()=>setNotif(!notifOn);
@@ -2053,22 +2121,27 @@ function notifyLive(force){
   if(!force&&Date.now()-lastNotify<12000)return;
   lastNotify=Date.now();
   const s=songs[nowIndex%songs.length];
-  let title,text,sub,progress=0;
+  // 1) Now Bar musica (Spotify tramite SongRoute)
+  if(spotifyMode&&s&&Android.showMusicNotification){
+    Android.showMusicNotification(s.title,s.artist,
+      s.duration?Math.round(currentProgressMs()/(s.duration*1000)*100):0,nowPlaying);
+  }
+  // 2) Now Bar navigazione, separata
   if(navigating&&route&&destination){
     const elapsed=routeElapsedEstimate();
     const remain=Math.max(0,route.duration-elapsed);
     const next=nextManeuver(elapsed);
     const n=new Set(songSegments().map(x=>x.song)).size;
-    title=next?next.txt:destination.name;
-    text=fmtMin(remain)+" · "+destination.name+" è a "+n+(n===1?" canzone":" canzoni");
-    sub=fmtMin(remain);
-    progress=route.duration?Math.round(elapsed/route.duration*100):0;
-  }else if(spotifyMode&&s){
-    title=s.title;text=s.artist+" · SongRoute";sub=fmtClock(currentProgressMs()/1000);
-    progress=s.duration?Math.round(currentProgressMs()/(s.duration*1000)*100):0;
-  }else return;
-  Android.showLiveNotification(title,text,sub,progress,nowPlaying,
-    s?s.title:"SongRoute",s?s.artist:"");
+    Android.showLiveNotification(
+      next?next.txt:destination.name,
+      fmtMin(remain)+" · "+destination.name+" è a "+n+(n===1?" canzone":" canzoni")+
+        (s?" · suona "+s.title:""),
+      fmtMin(remain),
+      route.duration?Math.round(elapsed/route.duration*100):0,
+      nowPlaying,s?s.title:"SongRoute",s?s.artist:"");
+  }else if(Android.hideLiveNotification){
+    Android.hideLiveNotification();
+  }
 }
 window.onNotificationAction=function(cmd){
   if(cmd==="play"||cmd==="pause"||cmd==="playpause")doPlayPause();

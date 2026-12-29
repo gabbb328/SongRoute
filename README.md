@@ -6,7 +6,7 @@ Apple Maps and Apple Music?”, ma con **Spotify** al posto di Apple Music.
 Invece di “casa è a 12 minuti”, dice **“casa è a quattro canzoni”**:
 ogni canzone è un tratto colorato della strada sulla mappa.
 
-## Cosa fa (v0.5.0)
+## Cosa fa (v0.6.0)
 
 - Cerca una destinazione (OpenStreetMap/Nominatim) e calcola il percorso
   in auto (OSRM), diviso in tratti colorati uno per canzone, in base alla
@@ -77,6 +77,14 @@ ogni canzone è un tratto colorato della strada sulla mappa.
   Now Bar Samsung e controlli Android, promossa su Android 16;
   interruttore e permesso nelle impostazioni.
 
+
+- v0.6.0: due Now Bar separate (musica con sessione multimediale e
+  navigazione promossa); tocco sul banner/scheda navigazione apre la
+  tendina con indicazioni complete (fermate, tratti a piedi, tempi);
+  cambio canzone e aggiunte in coda da Spotify o dall'app aggiornano
+  strada e conteggio in tempo reale; nelle impostazioni Spotify si
+  sceglie la playlist del viaggio (la coda viene sempre prima).
+
 ## Collegare Spotify (una volta sola)
 
 L’app usa il login Spotify PKCE: nessun segreto dentro l’APK.
@@ -95,7 +103,7 @@ Il Client ID non è una password e resta salvato solo sul telefono.
 
 ## Installare l’APK
 
-`dist/SongRoute-0.5.0.apk` — Android 8.0+ (minSdk 26).
+`dist/SongRoute-0.6.0.apk` — Android 8.0+ (minSdk 26).
 Al primo avvio Android chiederà di consentire l’installazione da questa
 fonte e il permesso di posizione (serve per partire da dove sei).
 

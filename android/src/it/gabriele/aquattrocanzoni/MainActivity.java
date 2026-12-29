@@ -59,6 +59,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private NotificationManager notificationManager;
     private static final String CHANNEL_ID = "songroute_live";
     private static final int NOTIF_ID = 4711;
+    private static final int MUSIC_NOTIF_ID = 4712;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -299,11 +300,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     .addAction(new Notification.Action.Builder(
                             android.R.drawable.ic_menu_close_clear_cancel, "Esci",
                             actionIntent("exit", 4)).build());
-            if (mediaSession != null) {
-                b.setStyle(new Notification.MediaStyle()
-                        .setMediaSession(mediaSession.getSessionToken())
-                        .setShowActionsInCompactView(0, 1));
-            }
+            // niente MediaStyle qui: la musica ha la sua notifica separata
             // Android 16 live notification promossa (chip / Now Bar)
             Bundle extras = new Bundle();
             extras.putBoolean("android.requestPromotedOngoing", true);
@@ -316,6 +313,71 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if (notificationManager != null) {
                 notificationManager.notify(NOTIF_ID, b.build());
             }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Notifica musica separata: seconda Now Bar, con sessione multimediale. */
+    private void showMusicNotification(String songTitle, String artist,
+                                       int progress, boolean playing) {
+        try {
+            if (mediaSession != null) {
+                mediaSession.setMetadata(new MediaMetadata.Builder()
+                        .putString(MediaMetadata.METADATA_KEY_TITLE, songTitle)
+                        .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                        .putString(MediaMetadata.METADATA_KEY_ALBUM, "SongRoute")
+                        .build());
+                mediaSession.setPlaybackState(new PlaybackState.Builder()
+                        .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                                | PlaybackState.ACTION_SKIP_TO_NEXT
+                                | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                                | PlaybackState.ACTION_STOP)
+                        .setState(playing ? PlaybackState.STATE_PLAYING
+                                : PlaybackState.STATE_PAUSED,
+                                PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                        .build());
+            }
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, CHANNEL_ID);
+            else b = new Notification.Builder(this);
+            b.setSmallIcon(android.R.drawable.ic_media_play)
+                    .setContentTitle(songTitle)
+                    .setContentText(artist)
+                    .setSubText("SongRoute")
+                    .setOngoing(playing)
+                    .setOnlyAlertOnce(true)
+                    .setCategory(Notification.CATEGORY_TRANSPORT)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setContentIntent(actionIntent("open", 11))
+                    .setProgress(100, Math.max(0, Math.min(100, progress)), false)
+                    .addAction(new Notification.Action.Builder(
+                            android.R.drawable.ic_media_previous, "Indietro",
+                            actionIntent("previous", 12)).build())
+                    .addAction(new Notification.Action.Builder(
+                            playing ? android.R.drawable.ic_media_pause
+                                    : android.R.drawable.ic_media_play,
+                            playing ? "Pausa" : "Play", actionIntent("playpause", 13)).build())
+                    .addAction(new Notification.Action.Builder(
+                            android.R.drawable.ic_media_next, "Avanti",
+                            actionIntent("next", 14)).build());
+            if (mediaSession != null) {
+                b.setStyle(new Notification.MediaStyle()
+                        .setMediaSession(mediaSession.getSessionToken())
+                        .setShowActionsInCompactView(0, 1, 2));
+            }
+            Bundle extras = new Bundle();
+            extras.putBoolean("android.requestPromotedOngoing", true);
+            b.addExtras(extras);
+            if (notificationManager != null) {
+                notificationManager.notify(MUSIC_NOTIF_ID, b.build());
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void hideMusicNotification() {
+        try {
+            if (notificationManager != null) notificationManager.cancel(MUSIC_NOTIF_ID);
         } catch (Exception ignored) {
         }
     }
@@ -460,6 +522,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                                          String songTitle, String artist) {
             runOnUiThread(() -> MainActivity.this.showLiveNotification(
                     title, text, sub, progress, playing, songTitle, artist));
+        }
+
+        @JavascriptInterface
+        public void showMusicNotification(String songTitle, String artist,
+                                          int progress, boolean playing) {
+            runOnUiThread(() -> MainActivity.this.showMusicNotification(
+                    songTitle, artist, progress, playing));
+        }
+
+        @JavascriptInterface
+        public void hideMusicNotification() {
+            runOnUiThread(() -> MainActivity.this.hideMusicNotification());
         }
 
         @JavascriptInterface
