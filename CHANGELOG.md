@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 0.31.15 Temi veri, avatar account, piano Spotify leggibile
 - 0.31.14 Avatar fuori ricerca, piano vero, picker si chiude
 - 0.31.13 Tema coerente, picker 5 per riga, account Spotify
 - 0.31.12 Strada lunga scelta con criterio sensato

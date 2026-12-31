@@ -474,6 +474,32 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
 #searchpill{flex:1;border-radius:999px!important;overflow:hidden}
 #settingsBtn{flex:none;width:52px;height:52px;border-radius:50%!important;overflow:hidden;padding:0!important}
 #settingsBtn img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+
+/* temi veri: chiaro tutto chiaro, scuro tutto scuro, canzone dal colore */
+body[data-theme="light"]{--sheet:#ffffff;--sheet2:#f2f2f7;--text:#111111;--muted:#666}
+body[data-theme="dark"]{--sheet:#212121;--sheet2:#2a2a2a;--text:#ffffff;--muted:#aaa}
+body[data-theme="song"]{--sheet:var(--song-sheet,#212121);--sheet2:var(--song-sheet2,#2a2a2a);
+  --text:var(--song-text,#fff);--muted:var(--song-muted,#aaa)}
+#sheet,.fullscreen,#dirpanel,#searchpill,#musicbar,#favpanel,#results,#turnbanner,#navcard{
+  background:var(--sheet)!important;color:var(--text)!important}
+#sheet h3,.fullscreen h2,.fullscreen h3,#dirpanel .dt,#musicbar #nowTitle{color:var(--text)!important}
+.card,#sheet .card,.fullscreen .card{background:var(--sheet2)!important;color:var(--text)!important}
+.fullscreen .card *{color:var(--text)}
+#sheet .btn,.btn{background:var(--sheet2)!important;color:var(--text)!important}
+.btn.primary{background:#ff0000!important;color:#fff!important}
+#searchpill input{color:var(--text)!important;background:transparent!important}
+#musicbar #nowArtist,#dirpanel small{color:var(--muted)!important}
+#sidebtns .iconbtn{background:var(--sheet)!important;color:var(--text)!important}
+input.field{background:var(--sheet2)!important;color:var(--text)!important}
+/* avatar Spotify fuori, centrato, senza bordo ne sfondo */
+#settingsBtn{background:transparent!important;border:0!important;box-shadow:none!important;
+  display:flex;align-items:center;justify-content:center}
+#settingsBtn img{width:52px;height:52px;border-radius:50%;object-fit:cover;display:block}
+/* account: X e ingranaggio centrati, impostazioni sopra */
+#accountPage .fshead{display:flex;align-items:center;justify-content:space-between}
+#accountPage .fshead h2{flex:1;text-align:center;margin:0}
+#settingsPage{z-index:90!important}
+#accountPage{z-index:80!important}
 </style>
 </head>
 <body data-theme="light">
@@ -777,7 +803,7 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.31.14 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.31.15 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -830,7 +856,7 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
 
 <div class="fullscreen" id="accountPage">
   <div class="fshead">
-    <button class="iconbtn" data-close="accountPage"><svg class="ic"><use href="#i-chev-down"/></svg></button>
+    <button class="iconbtn" data-close="accountPage" title="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
     <h2>Account Spotify</h2>
     <button class="iconbtn" id="accountSettings" title="Impostazioni"><svg class="ic"><use href="#i-settings"/></svg></button>
   </div>
@@ -845,6 +871,7 @@ input.field{background:#303030!important;color:#fff!important;border-radius:999p
     <div class="card" style="margin-top:14px">
       <p style="line-height:1.6">Con Premium SongRoute comanda play, skip e coda sul telefono.
       Con Spotify gratis segue la canzone che suona e calcola strada e canzoni.</p>
+      <button class="btn primary" id="accountReconnect" style="width:100%;padding:14px;margin-bottom:10px">Ricollega Spotify</button>
       <button class="btn" id="accountLogout" style="width:100%;padding:14px">Esci dall'account</button>
     </div>
   </div>
@@ -1205,7 +1232,8 @@ document.querySelectorAll("[data-version]").forEach(el=>el.onclick=()=>{
 });
 $("settingsBtn").title="Account Spotify";
 $("settingsBtn").onclick=()=>{openPage("accountPage");detectSpotifyPlan();};
-$("accountSettings").onclick=()=>{renderFavManage();refreshDevices();loadPlaylists();openPage("settingsPage");};
+$("accountSettings").onclick=()=>{closePage("accountPage");renderFavManage();refreshDevices();loadPlaylists();openPage("settingsPage");};
+$("accountReconnect").onclick=()=>{["aqc_access","aqc_refresh","aqc_expires"].forEach(k=>localStorage.removeItem(k));$("connectSpotify").click();};
 $("accountLogout").onclick=()=>{
   ["aqc_access","aqc_refresh","aqc_expires"].forEach(k=>localStorage.removeItem(k));
   spotifyMode=false;toast("Uscito dall'account Spotify.");
@@ -2575,7 +2603,7 @@ async function detectSpotifyPlan(){
       $("accountPlan").textContent=
         plan==="premium"?"Spotify Premium":
         plan==="free"||plan==="open"?"Spotify gratis":
-        plan?"Spotify "+plan.charAt(0).toUpperCase()+plan.slice(1):"Piano Spotify non leggibile";
+        plan?"Spotify "+plan.charAt(0).toUpperCase()+plan.slice(1):"Tocca Ricollega Spotify qui sotto per leggere il piano";
       spotifyPremium=(plan!=="free"&&plan!=="open"&&!!plan);
       const img=me.images&&me.images[0]&&me.images[0].url;
       if(img){$("accountAvatar").src=img;
@@ -2779,7 +2807,7 @@ async function refreshDevices(){
 
 /* ---------- Spotify (PKCE) ---------- */
 const REDIRECT="aquattrocanzoni://callback";
-const SCOPES="user-read-currently-playing user-read-playback-state user-modify-playback-state user-top-read user-read-recently-played playlist-read-private playlist-read-collaborative";
+const SCOPES="user-read-private user-read-email user-read-currently-playing user-read-playback-state user-modify-playback-state user-top-read user-read-recently-played playlist-read-private playlist-read-collaborative";
 const CONFIG_CLIENT_ID=(window.SONGROUTE_CONFIG&&window.SONGROUTE_CONFIG.spotifyClientId)||"";
 if(CONFIG_CLIENT_ID){
   // il Client ID dall'env vince sempre su quello vecchio salvato sul telefono
