@@ -886,6 +886,11 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
         <button class="btn primary" id="coroBtn" style="flex:1;padding:14px">Coro · 3-6 persone</button>
       </div>
       <div id="togetherState" style="line-height:1.6;margin-bottom:10px"></div>
+      <button class="btn" id="joinTogether" style="width:100%;padding:14px;margin-bottom:10px">Entra in un Duetto o Coro</button>
+      <div id="joinBox" style="display:none;margin-bottom:10px">
+        <input type="text" class="field" id="joinCode" placeholder="Codice Duetto o Coro" style="width:100%;text-align:center;text-transform:uppercase">
+        <button class="btn primary" id="joinGo" style="width:100%;padding:14px;margin-top:8px">Raggiungi</button>
+      </div>
       <button class="btn primary" id="accountReconnect" style="width:100%;padding:14px;margin-bottom:10px">Ricollega Spotify</button>
       <button class="btn" id="accountLogout" style="width:100%;padding:14px">Esci dall'account</button>
     </div>
@@ -1252,12 +1257,21 @@ function startTogether(kind,max){
   const code=Math.random().toString(36).slice(2,8).toUpperCase();
   localStorage.setItem("aqc_together",JSON.stringify({kind,max,code,
     dest:destination?{lat:destination.lat,lon:destination.lon,name:destination.name}:null}));
-  $("togetherState").innerHTML="<b>"+kind+"</b> creato, codice <b>"+code+"</b> per "+
-    (max===2?"2 persone":"3-6 persone")+
-    ". Stessa mappa e stessa destinazione: se non siete insieme si disattiva tutto. "+
-    "Se entrambi Premium, scegliete da quale telefono parte la musica, poi parte in automatico.";
+  $("togetherState").innerHTML='<div style="text-align:center;font-size:30px;font-weight:900;'+
+    'letter-spacing:4px;cursor:pointer" id="togetherCode">'+code+'</div>'+
+    '<div style="text-align:center;color:var(--muted)">Tocca il codice per copiarlo</div>';
+  $("togetherCode").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(code);
+    toast("Codice copiato: "+code);};
   toast(kind+" pronto: codice "+code);
 }
+$("joinTogether").onclick=()=>{$("joinBox").style.display="block";$("joinCode").focus();};
+$("joinGo").onclick=()=>{
+  const code=$("joinCode").value.trim().toUpperCase();
+  if(!code){toast("Scrivi il codice Duetto o Coro.");return;}
+  localStorage.setItem("aqc_together_join",code);
+  $("togetherState").innerHTML='<div style="text-align:center;font-size:24px;font-weight:900">'+code+'</div>';
+  toast("Entrato con codice "+code);
+};
 $("duettoBtn").onclick=()=>startTogether("Duetto",2);
 $("coroBtn").onclick=()=>startTogether("Coro",6);
 $("accountReconnect").onclick=()=>{["aqc_access","aqc_refresh","aqc_expires"].forEach(k=>localStorage.removeItem(k));$("connectSpotify").click();};
@@ -2632,9 +2646,13 @@ async function detectSpotifyPlan(){
         plan==="free"||plan==="open"?"Spotify gratis":
         plan?"Spotify "+plan.charAt(0).toUpperCase()+plan.slice(1):"Tocca Ricollega Spotify qui sotto per leggere il piano";
       spotifyPremium=(plan!=="free"&&plan!=="open"&&!!plan);
-      const img=me.images&&me.images[0]&&me.images[0].url;
-      if(img){$("accountAvatar").src=img;
-        $("settingsBtn").innerHTML='<img src="'+img+'" alt="Account Spotify">';}
+      const initial=(me.display_name||me.id||"S").trim().charAt(0).toUpperCase();
+      $("settingsBtn").innerHTML='<span style="width:52px;height:52px;border-radius:50%;'+
+        'background:#1db954;color:#fff;display:flex;align-items:center;justify-content:center;'+
+        'font-size:24px;font-weight:800">'+initial+'</span>';
+      $("accountAvatar").outerHTML='<div id="accountAvatar" style="width:72px;height:72px;flex:0 0 72px;'+
+        'border-radius:50%;background:#1db954;color:#fff;display:flex;align-items:center;'+
+        'justify-content:center;font-size:34px;font-weight:800">'+initial+'</div>';
     }
     spotifyFree=!!(me&&me.product&&me.product!=="premium");
     if(spotifyFree){
