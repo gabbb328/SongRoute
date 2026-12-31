@@ -759,10 +759,10 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
         <div id="spotifyState" style="color:var(--muted);font-size:14px;line-height:1.5">
           Non collegato. In modalità prova l'app funziona lo stesso, con canzoni di esempio.</div>
         <div id="deviceState" style="font-size:14px;line-height:1.5;margin-top:8px"></div>
-        <input type="text" class="field" id="clientId" placeholder="Client ID della tua app Spotify">
+        <input type="text" class="field" id="clientId" style="display:none">
+        <button class="btn green" id="connectSpotify" style="display:none">Collega Spotify</button>
+        <button class="btn" id="disconnectSpotify" style="display:none">Scollega</button>
         <div class="row">
-          <button class="btn green" id="connectSpotify">Collega Spotify</button>
-          <button class="btn" id="disconnectSpotify">Scollega</button>
           <button class="btn" id="exportData">Esporta i miei dati</button>
         </div>
         <label style="display:block;margin-top:14px;font-size:13.5px;color:var(--muted);font-weight:650">
@@ -782,7 +782,7 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
           <summary>Come si collega (una volta sola)</summary>
           <p>1. Vai su <code>developer.spotify.com/dashboard</code> e apri la tua app Spotify.<br>
           2. In <b>Settings → Redirect URIs</b> aggiungi: <code>aquattrocanzoni://callback</code> e salva.<br>
-          3. Copia il <b>Client ID</b>, incollalo qui sopra e tocca <b>Collega Spotify</b>.</p>
+          3. Torna in SongRoute, tocca la foto profilo in alto a destra e <b>Ricollega Spotify</b>.</p>
           <p>SongRoute comanda Spotify: l'audio esce dall'app Spotify sul telefono o su un altro dispositivo. Se non si sente niente, apri Spotify, premi play una volta, poi torna qui: SongRoute prende il controllo. Play e salta richiedono Premium.</p>
         </details>
       </div>
@@ -808,7 +808,7 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.31.16 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.31.17 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 

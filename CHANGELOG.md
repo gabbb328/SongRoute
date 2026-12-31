@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 0.31.17 Impostazioni senza collega/scollega Spotify
 - 0.31.16 Avatar subito, foto tonda, esporta dati
 - 0.31.15 Temi veri, avatar account, piano Spotify leggibile
 - 0.31.14 Avatar fuori ricerca, piano vero, picker si chiude
