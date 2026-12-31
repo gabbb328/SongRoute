@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 1.1.0 Modalità Auto / CarPlay
 - 1.0.0 Stabile: Duetto e Coro, changelog colorato
 - 0.31.17 Impostazioni senza collega/scollega Spotify
 - 0.31.16 Avatar subito, foto tonda, esporta dati

@@ -509,6 +509,16 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
 #changelogPage{background:linear-gradient(160deg,#ff0000,#7b1fa2 55%,#111)!important;color:#fff!important}
 #changelogPage .card{background:rgba(255,255,255,.14)!important;color:#fff!important}
 #changelogPage h2,#changelogPage h3{color:#fff!important}
+
+/* Android Auto / CarPlay: schede grandi, tocchi grandi, split screen */
+#carPage{background:#000!important;color:#fff!important;z-index:95!important}
+.cargrid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;height:calc(100% - 90px);padding:16px}
+.carcard{background:#1c1c1e;border-radius:28px;padding:24px}
+.carcard h2{font-size:34px;margin:0 0 10px}
+.carbtn{min-width:76px;min-height:76px;border-radius:24px;border:0;background:#2c2c2e;color:#fff;
+  font-size:20px;font-weight:800;padding:18px}
+.carbtn.primary{background:#ff0000}
+@media(max-width:700px){.cargrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-theme="light">
@@ -769,6 +779,7 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
         <button class="btn" id="disconnectSpotify" style="display:none">Scollega</button>
         <div class="row">
           <button class="btn" id="exportData">Esporta i miei dati</button>
+          <button class="btn" id="carModeBtn">Modalità Auto / CarPlay</button>
         </div>
         <label style="display:block;margin-top:14px;font-size:13.5px;color:var(--muted);font-weight:650">
           Playlist da usare per il viaggio</label>
@@ -813,7 +824,7 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 1.0.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 1.1.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -3044,6 +3055,18 @@ async function refreshSpotify(){
     $("spotifyState").textContent="Spotify collegato, ma ora non risponde ("+e.message+"). Riprovo da solo.";
   }
 }
+$("carModeBtn").onclick=()=>{
+  if(destination)$("carDest").textContent=destination.name||"Destinazione";
+  if(route)$("carRoute").textContent="Circa "+fmtMin(route.duration)+" · "+songs.length+" canzoni";
+  const cur=songs[nowIndex%songs.length];
+  if(cur){$("carSong").textContent=cur.title;$("carArtist").textContent=cur.artist||"Spotify";}
+  openPage("carPage");
+};
+$("carStart").onclick=()=>{closePage("carPage");$("startNav").click();};
+$("carShort").onclick=()=>$("optShort").click();
+$("carLong").onclick=()=>$("optLong").click();
+$("carPlay").onclick=()=>$("playBtn").click();
+$("carNext").onclick=()=>$("nextBtn").click();
 $("exportData").onclick=()=>{
   const data={};
   for(let i=0;i<localStorage.length;i++){
