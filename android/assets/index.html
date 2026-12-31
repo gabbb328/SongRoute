@@ -500,6 +500,10 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
 #accountPage .fshead h2{flex:1;text-align:center;margin:0}
 #settingsPage{z-index:90!important}
 #accountPage{z-index:80!important}
+
+#accountAvatar{width:72px!important;height:72px!important;flex:0 0 72px;aspect-ratio:1;
+  border-radius:50%!important;object-fit:cover}
+#settingsBtn .ic{margin:0}
 </style>
 </head>
 <body data-theme="light">
@@ -759,6 +763,7 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
         <div class="row">
           <button class="btn green" id="connectSpotify">Collega Spotify</button>
           <button class="btn" id="disconnectSpotify">Scollega</button>
+          <button class="btn" id="exportData">Esporta i miei dati</button>
         </div>
         <label style="display:block;margin-top:14px;font-size:13.5px;color:var(--muted);font-weight:650">
           Playlist da usare per il viaggio</label>
@@ -803,7 +808,7 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.31.15 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 0.31.16 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -2999,6 +3004,19 @@ async function refreshSpotify(){
     $("spotifyState").textContent="Spotify collegato, ma ora non risponde ("+e.message+"). Riprovo da solo.";
   }
 }
+$("exportData").onclick=()=>{
+  const data={};
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&!k.includes("access")&&!k.includes("refresh")&&!k.includes("client"))
+      data[k]=localStorage.getItem(k);
+  }
+  const blob=new Blob([JSON.stringify({app:"SongRoute",exported:new Date().toISOString(),data},null,2)],
+    {type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="songroute-dati.json";a.click();
+  toast("Dati esportati: preferiti, impostazioni e strade, senza token Spotify.");
+};
 $("disconnectSpotify").onclick=()=>{
   ["aqc_access","aqc_refresh","aqc_expires"].forEach(k=>localStorage.removeItem(k));
   spotifyMode=false;lastTrackId=null;songs=DEMO_SONGS.slice();nowIndex=0;
@@ -3099,6 +3117,7 @@ positionSideBtns();
 updateNowUI();
 renderSongList(null);
 if(localStorage.getItem("aqc_refresh")){
+  detectSpotifyPlan();
   spotifyMode=true;
   $("spotifyState").textContent="Collegato a Spotify. Le canzoni del viaggio sono le tue.";
   refreshSpotify();connectRemote();
