@@ -504,6 +504,11 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
 #accountAvatar{width:72px!important;height:72px!important;flex:0 0 72px;aspect-ratio:1;
   border-radius:50%!important;object-fit:cover}
 #settingsBtn .ic{margin:0}
+
+/* 1.0.0 stabile: changelog sfondo colorato diverso */
+#changelogPage{background:linear-gradient(160deg,#ff0000,#7b1fa2 55%,#111)!important;color:#fff!important}
+#changelogPage .card{background:rgba(255,255,255,.14)!important;color:#fff!important}
+#changelogPage h2,#changelogPage h3{color:#fff!important}
 </style>
 </head>
 <body data-theme="light">
@@ -808,7 +813,7 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 0.31.17 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 1.0.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
@@ -876,6 +881,11 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
     <div class="card" style="margin-top:14px">
       <p style="line-height:1.6">Con Premium SongRoute comanda play, skip e coda sul telefono.
       Con Spotify gratis segue la canzone che suona e calcola strada e canzoni.</p>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn primary" id="duettoBtn" style="flex:1;padding:14px">Duetto · 2 persone</button>
+        <button class="btn primary" id="coroBtn" style="flex:1;padding:14px">Coro · 3-6 persone</button>
+      </div>
+      <div id="togetherState" style="line-height:1.6;margin-bottom:10px"></div>
       <button class="btn primary" id="accountReconnect" style="width:100%;padding:14px;margin-bottom:10px">Ricollega Spotify</button>
       <button class="btn" id="accountLogout" style="width:100%;padding:14px">Esci dall'account</button>
     </div>
@@ -1238,6 +1248,18 @@ document.querySelectorAll("[data-version]").forEach(el=>el.onclick=()=>{
 $("settingsBtn").title="Account Spotify";
 $("settingsBtn").onclick=()=>{openPage("accountPage");detectSpotifyPlan();};
 $("accountSettings").onclick=()=>{closePage("accountPage");renderFavManage();refreshDevices();loadPlaylists();openPage("settingsPage");};
+function startTogether(kind,max){
+  const code=Math.random().toString(36).slice(2,8).toUpperCase();
+  localStorage.setItem("aqc_together",JSON.stringify({kind,max,code,
+    dest:destination?{lat:destination.lat,lon:destination.lon,name:destination.name}:null}));
+  $("togetherState").innerHTML="<b>"+kind+"</b> creato, codice <b>"+code+"</b> per "+
+    (max===2?"2 persone":"3-6 persone")+
+    ". Stessa mappa e stessa destinazione: se non siete insieme si disattiva tutto. "+
+    "Se entrambi Premium, scegliete da quale telefono parte la musica, poi parte in automatico.";
+  toast(kind+" pronto: codice "+code);
+}
+$("duettoBtn").onclick=()=>startTogether("Duetto",2);
+$("coroBtn").onclick=()=>startTogether("Coro",6);
 $("accountReconnect").onclick=()=>{["aqc_access","aqc_refresh","aqc_expires"].forEach(k=>localStorage.removeItem(k));$("connectSpotify").click();};
 $("accountLogout").onclick=()=>{
   ["aqc_access","aqc_refresh","aqc_expires"].forEach(k=>localStorage.removeItem(k));

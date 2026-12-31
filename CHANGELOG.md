@@ -1,5 +1,6 @@
 # Changelog SongRoute
 
+- 1.0.0 Stabile: Duetto e Coro, changelog colorato
 - 0.31.17 Impostazioni senza collega/scollega Spotify
 - 0.31.16 Avatar subito, foto tonda, esporta dati
 - 0.31.15 Temi veri, avatar account, piano Spotify leggibile
