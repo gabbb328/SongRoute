@@ -519,6 +519,11 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
   font-size:20px;font-weight:800;padding:18px}
 .carbtn.primary{background:#ff0000}
 @media(max-width:700px){.cargrid{grid-template-columns:1fr}}
+
+/* ricerca: pannello a tutta larghezza sotto la barra, mai spostato */
+#topbar{flex-wrap:wrap}
+#favpanel,#results{flex:0 0 100%;width:100%;max-width:100%;box-sizing:border-box}
+#dest{direction:ltr;text-align:left}
 </style>
 </head>
 <body data-theme="light">
@@ -573,7 +578,7 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
 <div id="topbar">
   <div id="searchpill">
     <svg class="ic lens"><use href="#i-search"/></svg>
-    <input id="dest" type="text" placeholder="Cerca qui" autocomplete="off">
+    <input id="dest" type="text" placeholder="Cerca qui" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false">
     <button class="iconbtn" id="micBtn" title="Cerca a voce"><svg class="ic"><use href="#i-mic"/></svg></button>
   </div>
   <button class="iconbtn" id="settingsBtn" title="Account Spotify"><svg class="ic"><use href="#i-settings"/></svg></button>
@@ -824,7 +829,7 @@ input.field{background:var(--sheet2)!important;color:var(--text)!important}
       <button class="btn primary" id="changelogBtn" style="width:100%;padding:15px">Changelog</button>
     </div>
     <div id="status2" style="font-size:13px;color:var(--muted);margin-top:20px;line-height:1.55">
-      SongRoute 1.1.0 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
+      SongRoute 1.1.1 · Mappe OpenStreetMap / OpenFreeMap · Percorsi OSRM · Treni e pullman Transitous · Testi LRCLIB</div>
   </div>
 </div>
 
